@@ -68,5 +68,6 @@ export function subline(p: TrackProgress): string {
   const sessions = `${p.laps.length} chrono${p.laps.length > 1 ? 's' : ''}`;
   if (p.laps.length === 1) return 'Reviens rouler pour voir ta courbe se dessiner.';
   if (p.last === p.best) return `${sessions} · record battu à ta dernière sortie !`;
+  if (p.last.lap_ms === p.best.lap_ms) return `${sessions} · record égalé à ta dernière sortie !`;
   return `${sessions} · dernière sortie à +${formatGap(p.last.lap_ms - p.best.lap_ms)} de ton record`;
 }
