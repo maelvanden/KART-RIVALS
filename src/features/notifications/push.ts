@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -18,6 +19,13 @@ Notifications.setNotificationHandler({
 
 /** Demande l'autorisation (une seule fois) puis enregistre le jeton de l'appareil pour le pilote connecté. */
 async function register() {
+  // Android 13+ : sans canal créé avant, la demande d'autorisation ne s'affiche pas. Importance haute = bannière.
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('default', {
+      name: 'Notifications',
+      importance: AndroidImportance.HIGH,
+    });
+  }
   let { status } = await Notifications.getPermissionsAsync();
   if (status === 'undetermined') status = (await Notifications.requestPermissionsAsync()).status;
   if (status !== 'granted') return;
