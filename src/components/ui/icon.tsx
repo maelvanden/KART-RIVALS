@@ -78,6 +78,7 @@ export const icons = {
   heartFill: { ios: 'heart.fill', material: 'favorite' },
   comment: { ios: 'bubble.left', material: 'chat_bubble_outline' },
   support: { ios: 'questionmark.bubble.fill', material: 'support_agent' },
+  bug: { ios: 'ladybug.fill', material: 'bug_report' },
   feed: { ios: 'newspaper.fill', material: 'newspaper' },
   verified: { ios: 'checkmark.seal.fill', material: 'verified' },
   admin: { ios: 'checkmark.shield.fill', material: 'admin_panel_settings' },

@@ -259,6 +259,12 @@ export default function AdminScreen() {
             onPress={() => router.push('/admin/insights')}
           />
           <MenuRow
+            icon={icons.bug}
+            title="Plantages de l’appli"
+            detail="Erreurs remontées par les téléphones des pilotes"
+            onPress={() => router.push('/admin/errors')}
+          />
+          <MenuRow
             icon={icons.challenge}
             title="Résultats et anti-triche"
             detail={`${disputes.data?.length ?? 0} litige${(disputes.data?.length ?? 0) > 1 ? 's' : ''} · ${pendingTickets.data?.length ?? 0} ticket${(pendingTickets.data?.length ?? 0) > 1 ? 's' : ''} à vérifier · ${suspects.data?.length ?? 0} suspect${(suspects.data?.length ?? 0) > 1 ? 's' : ''}`}
