@@ -3,6 +3,7 @@ import { createContext, use, useEffect, useState, type PropsWithChildren } from 
 
 import { unregisterPushToken } from '@/features/notifications/push';
 import { demoProfile, isDemoMode } from '@/lib/demo';
+import { clearQueryCache } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
 
 type AuthState = {
@@ -23,7 +24,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setSession(data.session);
       setIsLoading(false);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      // Déconnexion (volontaire ou session expirée) : on efface les données du compte gardées sur le téléphone.
+      if (event === 'SIGNED_OUT') clearQueryCache().catch(() => {});
+      setSession(next);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 

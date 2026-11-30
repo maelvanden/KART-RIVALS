@@ -204,9 +204,15 @@ function OnTrack({ session: s }: { session: TimeAttackSession }) {
           ensuite vérification manuelle.
         </Text>
       ) : null}
+      {submit.isPaused ? (
+        <Text variant="caption" style={{ color: colors.orange }}>
+          Pas de réseau : ton ticket partira tout seul dès que le téléphone capte. Garde l’appli ouverte, et trouve du
+          réseau avant {formatHour(s.deadline_at)} pour éviter le DNF.
+        </Text>
+      ) : null}
       {!expired && attemptsLeft > 0 ? (
         <Button
-          title={submit.isPending ? 'Lecture du ticket…' : 'Prendre le ticket en photo'}
+          title={submit.isPaused ? 'En attente de réseau…' : submit.isPending ? 'Lecture du ticket…' : 'Prendre le ticket en photo'}
           loading={submit.isPending}
           disabled={!canSend}
           onPress={sendTicket}

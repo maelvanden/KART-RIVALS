@@ -5,8 +5,8 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import { Oswald_600SemiBold } from '@expo-google-fonts/oswald/600SemiBold';
 import { Oswald_700Bold } from '@expo-google-fonts/oswald/700Bold';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, ThemeProvider } from 'expo-router';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { DarkTheme, ThemeProvider, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,6 +14,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { OfflineBanner } from '@/components/offline-banner';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
@@ -34,12 +35,36 @@ import { useWelcomeSeen } from '@/features/welcome/seen';
 import { usePilotWidget } from '@/features/widgets/pilot-widget';
 import { WelcomeTour } from '@/features/welcome/welcome-tour';
 import { useMyProfile } from '@/features/profile/api';
+import { installGlobalErrorHandler, reportError, setErrorScreen } from '@/lib/error-reporting';
+import { persistOptions, queryClient } from '@/lib/query-client';
 import { colors } from '@/theme';
 
 // L'écran de lancement reste affiché jusqu'au chargement des polices (pas de saut de typo).
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+// Plantages non rattrapés : remontés aux admins (Administration > Plantages de l'appli).
+installGlobalErrorHandler();
+
+/** Un écran a planté au rendu : on le signale, et le pilote peut relancer l'écran au lieu de quitter l'appli. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportError(error, { fatal: true });
+  }, [error]);
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
+      <ErrorState error={new Error('Cet écran a rencontré un problème. L’équipe a été prévenue.')} />
+      <Button title="Réessayer" onPress={() => retry()} />
+    </View>
+  );
+}
+
+/** Garde l'écran affiché (« /challenge/[id] ») pour situer un éventuel plantage. */
+function useErrorScreen() {
+  const segments = useSegments();
+  useEffect(() => {
+    setErrorScreen(`/${segments.join('/')}`);
+  }, [segments]);
+}
 
 const navigationTheme = {
   ...DarkTheme,
@@ -79,6 +104,7 @@ function RootNavigator() {
   useChallengesRealtime(userId);
   useSocialRealtime(userId);
   const welcome = useWelcomeSeen();
+  useErrorScreen();
   const restricted = !!(account.data?.banned_at || account.data?.suspended_until);
   // Après la présentation : la demande d'autorisation du téléphone ne la recouvre pas.
   usePushNotifications(userId, !!profile.data && !restricted && !!welcome.seen);
@@ -200,6 +226,7 @@ function RootNavigator() {
         <Stack.Screen name="admin/corrections" options={{ ...detailHeader, title: 'Remontées des pilotes' }} />
         <Stack.Screen name="admin/officials" options={{ ...detailHeader, title: 'Kartings officiels' }} />
         <Stack.Screen name="admin/insights" options={{ ...detailHeader, title: 'Statistiques' }} />
+        <Stack.Screen name="admin/errors" options={{ ...detailHeader, title: 'Plantages de l’appli' }} />
         <Stack.Screen name="welcome" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="radio/index" options={{ ...detailHeader, title: 'Radio Paddock' }} />
         <Stack.Screen name="radio/[id]" options={{ ...detailHeader, title: 'Radio Paddock' }} />
@@ -232,13 +259,14 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <AuthProvider>
         <ThemeProvider value={navigationTheme}>
           <StatusBar style="light" />
           <RootNavigator />
+          <OfflineBanner />
         </ThemeProvider>
       </AuthProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }
