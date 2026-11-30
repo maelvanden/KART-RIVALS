@@ -1,4 +1,5 @@
-# Déploie le backend Supabase à chaque push sur main qui touche supabase/ (ou à la main depuis l'onglet Actions) :
+# Déploie le backend Supabase à chaque push sur main qui touche supabase/ (ou à la main depuis l'onglet Actions),
+# après vérification de la base (check-database.yml : migrations depuis zéro + tests pgTAP) :
 #   1. applique les nouvelles migrations SQL (une seule fois chacune, suivi dans deploy.migrations) ;
 #   2. enregistre le secret OCR_SPACE_API_KEY de l'Edge Function (lecture des tickets) ;
 #   3. déploie les Edge Functions.
@@ -24,7 +25,12 @@ env:
   BASELINE: '20261016000012'
 
 jobs:
+  # Migrations et tests pgTAP sur une base vierge : le déploiement n'a lieu que s'ils passent.
+  check:
+    uses: ./.github/workflows/check-database.yml
+
   deploy:
+    needs: check
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
