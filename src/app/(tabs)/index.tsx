@@ -15,6 +15,7 @@ import { VirtualGarage } from '@/features/garage/components/VirtualGarage';
 import { MissionsCard } from '@/features/missions/missions-card';
 import { DiscordLinkReminder } from '@/features/profile/components/discord-link-reminder';
 import { PromoConsentSheet } from '@/features/notifications/promo-consent';
+import { PrlCard } from '@/features/prl/components/prl-card';
 import { CommunityCard } from '@/features/social/components/community-card';
 import { useBadgeStats, useEloHistory, useMyProfile, usePilotLapRecords, usePilotMatches } from '@/features/profile/api';
 import { BadgesCard } from '@/features/profile/components/badges-card';
@@ -135,6 +136,7 @@ export default function PaddockScreen() {
 
           <MissionsCard />
           <CommunityCard />
+          <PrlCard />
           <VirtualGarage profileId={p.id} editable />
           {trophies.data ? <TrophyCabinet trophies={trophies.data} /> : null}
           {badges.data ? <BadgesCard stats={badges.data} /> : null}

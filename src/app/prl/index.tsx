@@ -1,0 +1,253 @@
+import { useState } from 'react';
+import { Linking, StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Screen } from '@/components/ui/screen';
+import { Segmented } from '@/components/ui/segmented';
+import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
+import { Text } from '@/components/ui/text';
+import { useAdminRoles } from '@/features/admin/api';
+import {
+  hasStarted,
+  useMyPrlRegistrations,
+  usePrlConfig,
+  usePrlNews,
+  usePrlRounds,
+  usePrlSeason,
+  usePrlStandings,
+  useToggleRegistration,
+  type PrlNews,
+  type PrlRound,
+  type PrlStanding,
+} from '@/features/prl/api';
+import { DiscordLinkCard } from '@/features/profile/components/discord-link-card';
+import { useMyProfile } from '@/features/profile/api';
+import { router } from 'expo-router';
+import { colors, fonts, radius, spacing } from '@/theme';
+
+type Tab = 'home' | 'calendar' | 'standings' | 'news';
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+/** Espace Pace Racing League : présentation et Discord, calendrier des manches, classement, actus. */
+export default function PrlScreen() {
+  const config = usePrlConfig();
+  const season = usePrlSeason();
+  const rounds = usePrlRounds(season.data?.id);
+  const standings = usePrlStandings(season.data?.id);
+  const news = usePrlNews();
+  const mine = useMyPrlRegistrations();
+  const profile = useMyProfile();
+  const isAdmin = !!useAdminRoles().data?.is_app_admin;
+  const [tab, setTab] = useState<Tab>('home');
+
+  const refetch = () => {
+    void config.refetch();
+    void season.refetch();
+    void rounds.refetch();
+    void standings.refetch();
+    void news.refetch();
+  };
+  const loading = config.isPending || season.isPending;
+  const error = config.error ?? season.error;
+
+  return (
+    <Screen safeTop={false} refreshing={config.isRefetching || season.isRefetching} onRefresh={refetch}>
+      <View style={styles.hero}>
+        <Text variant="label" style={{ color: colors.orange }}>
+          LIGUE SIM RACING
+        </Text>
+        <Text variant="title">Pace Racing League</Text>
+        {config.data?.tagline ? <Text variant="caption">{config.data.tagline}</Text> : null}
+        {season.data ? (
+          <Text variant="caption">
+            {season.data.name}
+            {season.data.game ? ` · ${season.data.game}` : ''}
+          </Text>
+        ) : null}
+      </View>
+
+      <Segmented
+        options={[
+          { value: 'home', label: 'Ligue' },
+          { value: 'calendar', label: 'Calendrier' },
+          { value: 'standings', label: 'Classement' },
+          { value: 'news', label: 'Actus' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+
+      {loading ? <Loading /> : null}
+      {error ? <ErrorState error={error} /> : null}
+
+      {tab === 'home' && !loading ? (
+        <>
+          <DiscordCard url={config.data?.discord_invite_url ?? null} />
+          {profile.data ? <DiscordLinkCard profileId={profile.data.id} /> : null}
+          {config.data?.description ? (
+            <Card style={styles.card}>
+              <Text variant="heading">À propos</Text>
+              <Text>{config.data.description}</Text>
+            </Card>
+          ) : null}
+          {config.data?.rules ? (
+            <Card style={styles.card}>
+              <Text variant="heading">Règlement</Text>
+              <Text>{config.data.rules}</Text>
+            </Card>
+          ) : null}
+          {isAdmin ? <Button title="Gérer la ligue" variant="secondary" onPress={() => router.push('/admin/prl')} /> : null}
+        </>
+      ) : null}
+
+      {tab === 'calendar' ? <Calendar rounds={rounds.data} loading={rounds.isPending && !!season.data} mine={mine.data} hasSeason={!!season.data} /> : null}
+      {tab === 'standings' ? <Standings rows={standings.data} loading={standings.isPending && !!season.data} myId={profile.data?.id} /> : null}
+      {tab === 'news' ? <News items={news.data} loading={news.isPending} /> : null}
+    </Screen>
+  );
+}
+
+function DiscordCard({ url }: { url: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <Card style={[styles.card, { borderTopWidth: 3, borderColor: colors.orange }]}>
+      <Text variant="heading">Rejoins la ligue sur Discord</Text>
+      <Text variant="caption">
+        Briefings, inscriptions, résultats et ambiance se passent sur le Discord de la ligue. L’app te sert de tableau de bord.
+      </Text>
+      {url ? (
+        <Button
+          title="Ouvrir le Discord PRL"
+          onPress={() => {
+            setFailed(false);
+            void Linking.openURL(url).catch(() => setFailed(true));
+          }}
+        />
+      ) : (
+        <Text variant="caption">Le lien d’invitation sera bientôt disponible ici.</Text>
+      )}
+      {failed ? <Text style={{ color: colors.danger }}>Impossible d’ouvrir le lien.</Text> : null}
+    </Card>
+  );
+}
+
+function Calendar({ rounds, loading, mine, hasSeason }: { rounds?: PrlRound[]; loading: boolean; mine?: Set<string>; hasSeason: boolean }) {
+  const toggle = useToggleRegistration();
+  if (loading) return <Loading />;
+  if (!hasSeason || !rounds || rounds.length === 0) {
+    return <EmptyState title="Calendrier à venir" message="Les manches de la saison seront publiées ici." />;
+  }
+  return (
+    <View style={styles.list}>
+      {toggle.error ? <Text style={{ color: colors.danger }}>{toggle.error.message}</Text> : null}
+      {rounds.map((r) => {
+        const past = hasStarted(r.starts_at);
+        const registered = !!mine?.has(r.id);
+        return (
+          <Card key={r.id} style={[styles.card, past && { opacity: 0.6 }]}>
+            <Text variant="label" style={{ color: colors.neon }}>
+              MANCHE {r.round_no}
+              {past ? ' · TERMINÉE' : ''}
+            </Text>
+            <Text variant="heading">{r.title}</Text>
+            <Text variant="caption">{when(r.starts_at)}</Text>
+            {r.circuit || r.car_class ? <Text>{[r.circuit, r.car_class].filter(Boolean).join(' · ')}</Text> : null}
+            {r.format ? <Text variant="caption">{r.format}</Text> : null}
+            <Text variant="caption">
+              {r.registered} inscrit{r.registered > 1 ? 's' : ''}
+            </Text>
+            {!past ? (
+              <Button
+                title={registered ? 'Se désinscrire' : 'Je participe'}
+                variant={registered ? 'secondary' : 'primary'}
+                loading={toggle.isPending && toggle.variables?.roundId === r.id}
+                onPress={() => toggle.mutate({ roundId: r.id, registered })}
+              />
+            ) : null}
+          </Card>
+        );
+      })}
+    </View>
+  );
+}
+
+function Standings({ rows, loading, myId }: { rows?: PrlStanding[]; loading: boolean; myId?: string }) {
+  if (loading) return <Loading />;
+  if (!rows || rows.length === 0) {
+    return <EmptyState title="Classement vide" message="Il apparaîtra après la première manche." />;
+  }
+  return (
+    <Card style={styles.table}>
+      <View style={styles.row}>
+        <Text variant="label" style={styles.pos}>#</Text>
+        <Text variant="label" style={styles.name}>Pilote</Text>
+        <Text variant="label" style={styles.num}>V</Text>
+        <Text variant="label" style={styles.num}>Pod.</Text>
+        <Text variant="label" style={styles.pts}>Pts</Text>
+      </View>
+      {rows.map((s, i) => {
+        const me = !!myId && s.profile_id === myId;
+        return (
+          <View key={s.id} style={[styles.row, me && styles.me]}>
+            <Text style={[styles.pos, i < 3 && { color: colors.neon }]}>{i + 1}</Text>
+            <Text style={styles.name} numberOfLines={1}>
+              {s.driver_name}
+            </Text>
+            <Text style={styles.num}>{s.wins}</Text>
+            <Text style={styles.num}>{s.podiums}</Text>
+            <Text style={[styles.pts, { color: colors.neon }]}>{s.points}</Text>
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+function News({ items, loading }: { items?: PrlNews[]; loading: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (loading) return <Loading />;
+  if (!items || items.length === 0) return <EmptyState title="Pas d’actu" message="Les annonces de la ligue apparaîtront ici." />;
+  return (
+    <View style={styles.list}>
+      {items.map((n) => (
+        <Card key={n.id} style={styles.card}>
+          {n.pinned ? (
+            <Text variant="label" style={{ color: colors.orange }}>
+              ÉPINGLÉ
+            </Text>
+          ) : null}
+          <Text variant="heading">{n.title}</Text>
+          <Text variant="caption">{new Date(n.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</Text>
+          <Text>{n.body}</Text>
+          {n.link_url ? (
+            <Button
+              title="Ouvrir le lien"
+              variant="secondary"
+              onPress={() => {
+                setFailed(false);
+                void Linking.openURL(n.link_url!).catch(() => setFailed(true));
+              }}
+            />
+          ) : null}
+        </Card>
+      ))}
+      {failed ? <Text style={{ color: colors.danger }}>Impossible d’ouvrir le lien.</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { gap: spacing.xs },
+  card: { gap: spacing.md },
+  list: { gap: spacing.md },
+  table: { paddingVertical: spacing.sm, gap: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.sm },
+  me: { backgroundColor: colors.selected },
+  pos: { width: 28, fontFamily: fonts.display, fontSize: 16 },
+  name: { flex: 1 },
+  num: { width: 40, textAlign: 'center' },
+  pts: { width: 48, textAlign: 'right', fontFamily: fonts.display, fontSize: 16 },
+});

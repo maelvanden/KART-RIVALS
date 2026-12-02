@@ -277,6 +277,12 @@ export default function AdminScreen() {
             onPress={() => router.push('/admin/tournaments')}
           />
           <MenuRow
+            icon={icons.helmet}
+            title="Pace Racing League"
+            detail="Discord, saison, calendrier, classement et actus de la ligue sim racing"
+            onPress={() => router.push('/admin/prl')}
+          />
+          <MenuRow
             icon={icons.team}
             title="Écuries"
             detail="Nom, tag et blason inappropriés, Team Principal absent, dissolution"
