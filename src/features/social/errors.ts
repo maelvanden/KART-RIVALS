@@ -136,6 +136,11 @@ const messages: Record<string, string> = {
   'announcements_region_known': 'Région inconnue.',
   'announcements_title_check': 'Le titre doit faire entre 3 et 80 caractères.',
   'announcements_body_check': 'Le message doit faire au plus 600 caractères.',
+  'row-level security policy for table "prl_registrations"': 'Inscription impossible : cette manche a déjà commencé.',
+  'row-level security policy for table "prl_': 'Réservé aux admins appli.',
+  'duplicate key value violates unique constraint "prl_rounds_season_id_round_no_key"': 'Ce numéro de manche existe déjà dans la saison.',
+  'prl_news_link_url_check': 'Le lien doit commencer par https://',
+  'prl_config_discord_invite_url_check': 'Le lien Discord doit commencer par https://',
   'announcements_link_url_check': 'Le lien doit commencer par https://',
 };
 
