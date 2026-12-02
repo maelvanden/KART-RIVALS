@@ -3,11 +3,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, icons } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { hasStarted, useMyPrlRegistrations, usePrlRounds, usePrlSeason } from '@/features/prl/api';
+import { PrlLogo } from '@/features/prl/components/prl-hero';
+import { hasStarted, useMyPrlRegistrations, usePrlConfig, usePrlRounds, usePrlSeason } from '@/features/prl/api';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 /** Carte « Pace Racing League » du Paddock : prochaine manche, inscription, accès à l'espace de la ligue. */
 export function PrlCard() {
+  const config = usePrlConfig();
   const season = usePrlSeason();
   const rounds = usePrlRounds(season.data?.id);
   const mine = useMyPrlRegistrations();
@@ -26,9 +28,7 @@ export function PrlCard() {
       accessibilityLabel="Ouvrir l’espace Pace Racing League"
       onPress={() => router.push('/prl')}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>PRL</Text>
-      </View>
+      <PrlLogo url={config.data?.logo_url ?? null} size={52} />
       <View style={styles.text}>
         <Text variant="label">Sim racing · Discord</Text>
         <Text style={styles.title} numberOfLines={1}>
@@ -56,17 +56,6 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
     borderLeftColor: colors.orange,
   },
-  badge: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.md,
-    backgroundColor: colors.orangeDim,
-    borderWidth: 1,
-    borderColor: colors.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { fontFamily: fonts.display, fontSize: 20, color: colors.orange },
   text: { flex: 1, gap: 1 },
   title: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, color: colors.text, textTransform: 'uppercase' },
   pressed: { opacity: 0.85 },

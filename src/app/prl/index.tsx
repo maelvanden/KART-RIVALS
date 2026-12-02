@@ -21,6 +21,7 @@ import {
   type PrlRound,
   type PrlStanding,
 } from '@/features/prl/api';
+import { PrlHero } from '@/features/prl/components/prl-hero';
 import { DiscordLinkCard } from '@/features/profile/components/discord-link-card';
 import { useMyProfile } from '@/features/profile/api';
 import { router } from 'expo-router';
@@ -55,19 +56,25 @@ export default function PrlScreen() {
 
   return (
     <Screen safeTop={false} refreshing={config.isRefetching || season.isRefetching} onRefresh={refetch}>
-      <View style={styles.hero}>
+      <PrlHero bannerUrl={config.data?.banner_url ?? null} logoUrl={config.data?.logo_url ?? null}>
         <Text variant="label" style={{ color: colors.orange }}>
           LIGUE SIM RACING
         </Text>
-        <Text variant="title">Pace Racing League</Text>
-        {config.data?.tagline ? <Text variant="caption">{config.data.tagline}</Text> : null}
+        <Text variant="title" numberOfLines={1} adjustsFontSizeToFit>
+          Pace Racing League
+        </Text>
+        {config.data?.tagline ? (
+          <Text variant="caption" numberOfLines={2}>
+            {config.data.tagline}
+          </Text>
+        ) : null}
         {season.data ? (
           <Text variant="caption">
             {season.data.name}
             {season.data.game ? ` · ${season.data.game}` : ''}
           </Text>
         ) : null}
-      </View>
+      </PrlHero>
 
       <Chips
         options={[
@@ -240,7 +247,6 @@ function News({ items, loading }: { items?: PrlNews[]; loading: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { gap: spacing.xs },
   card: { gap: spacing.md },
   list: { gap: spacing.md },
   table: { paddingVertical: spacing.sm, gap: 0 },

@@ -140,7 +140,10 @@ const messages: Record<string, string> = {
   'row-level security policy for table "prl_': 'Réservé aux admins appli.',
   'duplicate key value violates unique constraint "prl_rounds_season_id_round_no_key"': 'Ce numéro de manche existe déjà dans la saison.',
   'prl_news_link_url_check': 'Le lien doit commencer par https://',
+  'prl_config_logo_url_check': 'Lien du logo invalide.',
+  'prl_config_banner_url_check': 'Lien de la bannière invalide.',
   'prl_config_discord_invite_url_check': 'Le lien Discord doit commencer par https://',
+  'new row violates row-level security policy': 'Envoi refusé : réservé aux admins appli.',
   'announcements_link_url_check': 'Le lien doit commencer par https://',
 };
 

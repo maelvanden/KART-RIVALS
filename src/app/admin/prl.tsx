@@ -23,6 +23,7 @@ import {
   useSavePrlRound,
   useSavePrlStanding,
 } from '@/features/prl/api';
+import { ImageField } from '@/features/prl/components/image-field';
 import { SectionTitle } from '@/features/social/components/section-title';
 import { confirmAction } from '@/lib/confirm';
 import { colors, spacing } from '@/theme';
@@ -83,9 +84,14 @@ function ConfigForm({ initial }: { initial: ReturnType<typeof usePrlConfig>['dat
   const [description, setDescription] = useState(initial?.description ?? '');
   const [rules, setRules] = useState(initial?.rules ?? '');
   const [invite, setInvite] = useState(initial?.discord_invite_url ?? '');
+  // undefined = image inchangée ; null = retirée ; texte = nouvelle image choisie (URI locale).
+  const [logo, setLogo] = useState<string | null | undefined>(undefined);
+  const [banner, setBanner] = useState<string | null | undefined>(undefined);
   return (
     <Card style={styles.card}>
       <SectionTitle title="Présentation et Discord" />
+      <ImageField kind="banner" label="Bannière" uri={banner === undefined ? (initial?.banner_url ?? null) : banner} onChange={setBanner} />
+      <ImageField kind="logo" label="Logo" uri={logo === undefined ? (initial?.logo_url ?? null) : logo} onChange={setLogo} />
       <Input label="Accroche" value={tagline} onChangeText={setTagline} maxLength={140} />
       <Input label="Lien d’invitation Discord (https://…)" value={invite} onChangeText={setInvite} autoCapitalize="none" keyboardType="url" />
       <Input label="À propos" value={description} onChangeText={setDescription} multiline maxLength={1500} style={styles.multi} />
@@ -94,7 +100,10 @@ function ConfigForm({ initial }: { initial: ReturnType<typeof usePrlConfig>['dat
       <Button
         title="Enregistrer"
         loading={save.isPending}
-        onPress={() => save.mutate({ tagline, description, rules, discord_invite_url: invite })}
+        onPress={() => save.mutate(
+            { tagline, description, rules, discord_invite_url: invite, logoUri: logo, bannerUri: banner },
+            { onSuccess: () => { setLogo(undefined); setBanner(undefined); } },
+          )}
       />
     </Card>
   );

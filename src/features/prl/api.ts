@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
 
 import { useAuth } from '@/features/auth/auth-provider';
 import { socialError } from '@/features/social/errors';
@@ -10,6 +12,18 @@ export type PrlConfig = {
   description: string | null;
   rules: string | null;
   discord_invite_url: string | null;
+  logo_url: string | null;
+  banner_url: string | null;
+};
+/** Champs texte du formulaire de la fiche ligue. */
+export type PrlConfigInput = {
+  tagline: string;
+  description: string;
+  rules: string;
+  discord_invite_url: string;
+  /** Image choisie dans la galerie : undefined = inchangée, null = retirée, texte = nouvelle image (URI locale). */
+  logoUri?: string | null;
+  bannerUri?: string | null;
 };
 export type PrlSeason = { id: string; name: string; game: string | null; is_active: boolean };
 export type PrlRound = {
@@ -65,6 +79,8 @@ const demoConfig: PrlConfig = {
   description: 'Pace Racing League : championnats sim racing, courses en ligne et communauté sur Discord.',
   rules: '1. Respect avant tout : pas d’insultes, pas de conduite dangereuse.\n2. Présence au briefing 15 min avant le départ.\n3. Les décisions des commissaires sont définitives.',
   discord_invite_url: null,
+  logo_url: null,
+  banner_url: null,
 };
 const demoSeason: PrlSeason = { id: 'prl-s1', name: 'Saison 1', game: 'Assetto Corsa Competizione', is_active: true };
 const demoRounds: PrlRound[] = [
@@ -90,7 +106,7 @@ export function usePrlConfig() {
       if (isDemoMode) return demoConfig;
       const { data, error } = await supabase
         .from('prl_config')
-        .select('tagline, description, rules, discord_invite_url')
+        .select('tagline, description, rules, discord_invite_url, logo_url, banner_url')
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -219,18 +235,71 @@ export function useToggleRegistration() {
 // ---------- Gestion (admins appli) ----------
 const clean = (s: string) => s.trim() || null;
 
+// ---------- Logo et bannière ----------
+export type PrlImageKind = 'logo' | 'banner';
+
+/** Logo carré (1:1) ou bannière large (2:1) : dimensions d'arrivée après recadrage. */
+const IMAGE_SPEC = {
+  logo: { aspect: [1, 1] as [number, number], width: 512, format: SaveFormat.PNG, ext: 'png', mime: 'image/png' },
+  banner: { aspect: [2, 1] as [number, number], width: 1280, format: SaveFormat.JPEG, ext: 'jpg', mime: 'image/jpeg' },
+};
+
+/** Ouvre la galerie avec le bon recadrage. Renvoie l'URI locale, ou null si annulé. */
+export async function pickPrlImage(kind: PrlImageKind): Promise<string | null> {
+  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!permission.granted) throw new Error('Autorise l’accès à tes photos pour choisir une image.');
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsEditing: true,
+    aspect: IMAGE_SPEC[kind].aspect,
+    quality: 0.8,
+  });
+  return result.canceled ? null : result.assets[0].uri;
+}
+
+/** Redimensionne et envoie dans prl-assets/logo.png ou banner.jpg ; renvoie le lien public. */
+async function uploadPrlImage(kind: PrlImageKind, localUri: string): Promise<string> {
+  const spec = IMAGE_SPEC[kind];
+  const context = ImageManipulator.manipulate(localUri);
+  context.resize({ width: spec.width });
+  const image = await context.renderAsync();
+  const saved = await image.saveAsync({ compress: 0.8, format: spec.format });
+  const bytes = await (await fetch(saved.uri)).arrayBuffer();
+  const path = `${kind === 'logo' ? 'logo' : 'banner'}.${spec.ext}`;
+  const { error } = await supabase.storage.from('prl-assets').upload(path, bytes, { contentType: spec.mime, upsert: true });
+  if (error) throw socialError(error);
+  const { data } = supabase.storage.from('prl-assets').getPublicUrl(path);
+  // Même chemin à chaque envoi : le paramètre de version force le rafraîchissement des caches.
+  return `${data.publicUrl}?v=${Date.now()}`;
+}
+
 export function useSavePrlConfig() {
   const invalidate = useInvalidatePrl();
   return useMutation({
-    mutationFn: async (input: PrlConfig) => {
-      if (isDemoMode) return Object.assign(demoConfig, input);
+    mutationFn: async (input: PrlConfigInput) => {
+      if (isDemoMode) {
+        // Pas de stockage en démo : l'image locale sert directement.
+        Object.assign(demoConfig, {
+          tagline: clean(input.tagline),
+          description: clean(input.description),
+          rules: clean(input.rules),
+          discord_invite_url: clean(input.discord_invite_url),
+          ...(input.logoUri !== undefined ? { logo_url: input.logoUri } : {}),
+          ...(input.bannerUri !== undefined ? { banner_url: input.bannerUri } : {}),
+        });
+        return;
+      }
+      const images: Partial<Pick<PrlConfig, 'logo_url' | 'banner_url'>> = {};
+      if (input.logoUri !== undefined) images.logo_url = input.logoUri ? await uploadPrlImage('logo', input.logoUri) : null;
+      if (input.bannerUri !== undefined) images.banner_url = input.bannerUri ? await uploadPrlImage('banner', input.bannerUri) : null;
       const { error } = await supabase
         .from('prl_config')
         .update({
-          tagline: clean(input.tagline ?? ''),
-          description: clean(input.description ?? ''),
-          rules: clean(input.rules ?? ''),
-          discord_invite_url: clean(input.discord_invite_url ?? ''),
+          tagline: clean(input.tagline),
+          description: clean(input.description),
+          rules: clean(input.rules),
+          discord_invite_url: clean(input.discord_invite_url),
+          ...images,
           updated_at: new Date().toISOString(),
         })
         .eq('id', true);
