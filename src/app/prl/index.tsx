@@ -3,8 +3,8 @@ import { Linking, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Chips } from '@/components/ui/chips';
 import { Screen } from '@/components/ui/screen';
-import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { useAdminRoles } from '@/features/admin/api';
@@ -69,7 +69,7 @@ export default function PrlScreen() {
         ) : null}
       </View>
 
-      <Segmented
+      <Chips
         options={[
           { value: 'home', label: 'Ligue' },
           { value: 'calendar', label: 'Calendrier' },
