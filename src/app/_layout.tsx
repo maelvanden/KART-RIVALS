@@ -203,6 +203,7 @@ function RootNavigator() {
         <Stack.Screen name="welcome" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="prl/index" options={{ ...detailHeader, title: 'Pace Racing League' }} />
         <Stack.Screen name="admin/prl" options={{ ...detailHeader, title: 'Gérer la PRL' }} />
+        <Stack.Screen name="admin/prl-round" options={{ ...detailHeader, presentation: 'modal', title: 'Manche PRL' }} />
         <Stack.Screen name="radio/index" options={{ ...detailHeader, title: 'Radio Paddock' }} />
         <Stack.Screen name="radio/[id]" options={{ ...detailHeader, title: 'Radio Paddock' }} />
         <Stack.Screen

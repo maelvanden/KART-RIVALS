@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
@@ -11,7 +12,6 @@ import { useAdminRoles } from '@/features/admin/api';
 import {
   useCreatePrlSeason,
   useDeletePrlNews,
-  useDeletePrlRound,
   useDeletePrlStanding,
   usePrlConfig,
   usePrlNews,
@@ -20,21 +20,14 @@ import {
   usePrlStandings,
   usePublishPrlNews,
   useSavePrlConfig,
-  useSavePrlRound,
   useSavePrlStanding,
 } from '@/features/prl/api';
 import { ImageField } from '@/features/prl/components/image-field';
+import { roundSummary } from '@/features/prl/formats';
 import { SectionTitle } from '@/features/social/components/section-title';
 import { confirmAction } from '@/lib/confirm';
 import { colors, spacing } from '@/theme';
 
-/** Parse « 2026-12-20 21:00 » (heure locale) ; null si le format est faux. */
-function parseWhen(text: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(text.trim());
-  if (!m) return null;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
-  return Number.isNaN(d.getTime()) ? null : d;
-}
 const int = (s: string) => Math.max(0, Number.parseInt(s, 10) || 0);
 
 /** Gestion de la Pace Racing League : textes et Discord, saison, calendrier, classement, actus (admins appli). */
@@ -136,49 +129,37 @@ function SeasonForm({ current }: { current: string | null }) {
 }
 
 function RoundsForm({ seasonId, rounds }: { seasonId?: string; rounds?: ReturnType<typeof usePrlRounds>['data'] }) {
-  const save = useSavePrlRound(seasonId);
-  const remove = useDeletePrlRound();
-  const [no, setNo] = useState('');
-  const [title, setTitle] = useState('');
-  const [circuit, setCircuit] = useState('');
-  const [carClass, setCarClass] = useState('');
-  const [format, setFormat] = useState('');
-  const [startsAt, setStartsAt] = useState('');
-  const date = parseWhen(startsAt);
-  const valid = !!seasonId && int(no) > 0 && title.trim().length >= 2 && !!date;
   return (
     <Card style={styles.card}>
       <SectionTitle title="Calendrier" detail={`${rounds?.length ?? 0} manche${(rounds?.length ?? 0) > 1 ? 's' : ''}`} />
-      {rounds?.map((r) => (
-        <View key={r.id} style={styles.line}>
-          <Text style={{ flex: 1 }} numberOfLines={2}>
-            M{r.round_no} · {r.title} · {new Date(r.starts_at).toLocaleDateString('fr-FR')}
-          </Text>
-          <Button
-            title="Suppr."
-            variant="ghost"
-            onPress={() => confirmAction('Supprimer la manche ?', `${r.title} et ses inscriptions seront supprimées.`, 'Supprimer', () => remove.mutate(r.id))}
-          />
-        </View>
-      ))}
-      <Input label="N° de manche" value={no} onChangeText={setNo} keyboardType="number-pad" maxLength={2} />
-      <Input label="Titre" value={title} onChangeText={setTitle} maxLength={80} />
-      <Input label="Circuit (virtuel)" value={circuit} onChangeText={setCircuit} maxLength={80} />
-      <Input label="Classe / voiture" value={carClass} onChangeText={setCarClass} maxLength={60} />
-      <Input label="Format (qualifs, durée…)" value={format} onChangeText={setFormat} maxLength={200} />
-      <Input label="Date et heure (AAAA-MM-JJ HH:MM)" value={startsAt} onChangeText={setStartsAt} autoCapitalize="none" placeholder="2026-12-20 21:00" />
-      <Feedback error={save.error ?? remove.error} done={save.isSuccess} />
+      {rounds?.map((r) => {
+        const { setup, format } = roundSummary(r);
+        return (
+          <View key={r.id} style={styles.line}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text numberOfLines={1}>
+                M{r.round_no} · {r.title}
+              </Text>
+              <Text variant="caption" numberOfLines={1}>
+                {new Date(r.starts_at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                {setup ? ` · ${setup}` : ''}
+              </Text>
+              {format ? (
+                <Text variant="caption" numberOfLines={1}>
+                  {format}
+                </Text>
+              ) : null}
+            </View>
+            <Button title="Modifier" variant="secondary" onPress={() => router.push({ pathname: '/admin/prl-round', params: { id: r.id } })} />
+          </View>
+        );
+      })}
       <Button
-        title="Ajouter la manche"
-        disabled={!valid}
-        loading={save.isPending}
-        onPress={() =>
-          save.mutate(
-            { round_no: int(no), title, circuit, car_class: carClass, format, starts_at: date!.toISOString() },
-            { onSuccess: () => { setNo(''); setTitle(''); setCircuit(''); setCarClass(''); setFormat(''); setStartsAt(''); } },
-          )
-        }
+        title="Ajouter une manche"
+        disabled={!seasonId}
+        onPress={() => router.push('/admin/prl-round')}
       />
+      {!seasonId ? <Text variant="caption">Crée d’abord une saison.</Text> : null}
     </Card>
   );
 }

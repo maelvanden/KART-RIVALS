@@ -21,6 +21,7 @@ import {
   type PrlRound,
   type PrlStanding,
 } from '@/features/prl/api';
+import { roundSummary } from '@/features/prl/formats';
 import { PrlHero } from '@/features/prl/components/prl-hero';
 import { DiscordLinkCard } from '@/features/profile/components/discord-link-card';
 import { useMyProfile } from '@/features/profile/api';
@@ -153,6 +154,7 @@ function Calendar({ rounds, loading, mine, hasSeason }: { rounds?: PrlRound[]; l
       {rounds.map((r) => {
         const past = hasStarted(r.starts_at);
         const registered = !!mine?.has(r.id);
+        const { setup, format } = roundSummary(r);
         return (
           <Card key={r.id} style={[styles.card, past && { opacity: 0.6 }]}>
             <Text variant="label" style={{ color: colors.neon }}>
@@ -161,8 +163,8 @@ function Calendar({ rounds, loading, mine, hasSeason }: { rounds?: PrlRound[]; l
             </Text>
             <Text variant="heading">{r.title}</Text>
             <Text variant="caption">{when(r.starts_at)}</Text>
-            {r.circuit || r.car_class ? <Text>{[r.circuit, r.car_class].filter(Boolean).join(' · ')}</Text> : null}
-            {r.format ? <Text variant="caption">{r.format}</Text> : null}
+            {setup ? <Text>{setup}</Text> : null}
+            {format ? <Text variant="caption">{format}</Text> : null}
             <Text variant="caption">
               {r.registered} inscrit{r.registered > 1 ? 's' : ''}
             </Text>
