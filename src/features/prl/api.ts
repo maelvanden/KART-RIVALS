@@ -33,7 +33,11 @@ export type PrlRound = {
   title: string;
   circuit: string | null;
   car_class: string | null;
+  /** Ancien texte libre, lu pour les manches créées avant les formats structurés. */
   format: string | null;
+  game: string | null;
+  race_format: string | null;
+  quali_format: string | null;
   starts_at: string;
   registered: number;
 };
@@ -54,7 +58,9 @@ export type PrlRoundInput = {
   title: string;
   circuit: string;
   car_class: string;
-  format: string;
+  game: string;
+  race_format: string;
+  quali_format: string;
   starts_at: string;
 };
 export type PrlStandingInput = {
@@ -84,9 +90,9 @@ const demoConfig: PrlConfig = {
 };
 const demoSeason: PrlSeason = { id: 'prl-s1', name: 'Saison 1', game: 'Assetto Corsa Competizione', is_active: true };
 const demoRounds: PrlRound[] = [
-  { id: 'prl-r1', season_id: 'prl-s1', round_no: 1, title: 'Manche d’ouverture', circuit: 'Monza', car_class: 'GT3', format: 'Qualifs 15 min · Course 45 min', starts_at: inDays(-14), registered: 18 },
-  { id: 'prl-r2', season_id: 'prl-s1', round_no: 2, title: 'Grand Prix de Spa', circuit: 'Spa-Francorchamps', car_class: 'GT3', format: 'Qualifs 15 min · Course 60 min', starts_at: inDays(4), registered: 14 },
-  { id: 'prl-r3', season_id: 'prl-s1', round_no: 3, title: 'Nocturne du Nürburgring', circuit: 'Nürburgring GP', car_class: 'GT3', format: 'Qualifs 15 min · Course 60 min', starts_at: inDays(18), registered: 6 },
+  { id: 'prl-r1', season_id: 'prl-s1', round_no: 1, title: 'Manche d’ouverture', circuit: 'Monza', car_class: 'GT3', format: null, game: 'Assetto Corsa Competizione', race_format: 'laps:25', quali_format: 'min:15', starts_at: inDays(-14), registered: 18 },
+  { id: 'prl-r2', season_id: 'prl-s1', round_no: 2, title: 'Grand Prix de Spa', circuit: 'Spa-Francorchamps', car_class: 'GT3', format: null, game: 'Assetto Corsa Competizione', race_format: 'laps:30', quali_format: 'min:15', starts_at: inDays(4), registered: 14 },
+  { id: 'prl-r3', season_id: 'prl-s1', round_no: 3, title: 'Nocturne F1 à Monaco', circuit: 'Monaco', car_class: 'F1', format: null, game: 'F1 25', race_format: 'pct:35', quali_format: 'f1-q123', starts_at: inDays(18), registered: 6 },
 ];
 const demoStandings: PrlStanding[] = [
   { id: 'prl-p1', season_id: 'prl-s1', driver_name: 'Apex Hunter', profile_id: null, points: 25, wins: 1, podiums: 1, rounds_played: 1 },
@@ -143,7 +149,9 @@ export function usePrlRounds(seasonId: string | undefined) {
       }
       const { data, error } = await supabase
         .from('prl_rounds')
-        .select('id, season_id, round_no, title, circuit, car_class, format, starts_at, registrations:prl_registrations (count)')
+        .select(
+          'id, season_id, round_no, title, circuit, car_class, format, game, race_format, quali_format, starts_at, registrations:prl_registrations (count)',
+        )
         .eq('season_id', seasonId!)
         .order('starts_at');
       if (error) throw error;
@@ -326,21 +334,32 @@ export function useCreatePrlSeason() {
   });
 }
 
+/** Crée une manche, ou modifie celle dont l'id est donné. */
 export function useSavePrlRound(seasonId: string | undefined) {
   const invalidate = useInvalidatePrl();
   return useMutation({
-    mutationFn: async (input: PrlRoundInput) => {
+    mutationFn: async ({ id, input }: { id?: string; input: PrlRoundInput }) => {
       if (!seasonId) throw new Error('Crée d’abord une saison.');
-      if (isDemoMode) return;
-      const { error } = await supabase.from('prl_rounds').insert({
-        season_id: seasonId,
+      const fields = {
         round_no: input.round_no,
         title: input.title.trim(),
         circuit: clean(input.circuit),
         car_class: clean(input.car_class),
-        format: clean(input.format),
+        game: clean(input.game),
+        race_format: clean(input.race_format),
+        quali_format: clean(input.quali_format),
         starts_at: input.starts_at,
-      });
+      };
+      if (isDemoMode) {
+        const existing = demoRounds.find((r) => r.id === id);
+        if (existing) Object.assign(existing, fields);
+        else demoRounds.push({ id: `prl-r-${Date.now()}`, season_id: seasonId, format: null, registered: 0, ...fields });
+        demoRounds.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+        return;
+      }
+      const { error } = id
+        ? await supabase.from('prl_rounds').update(fields).eq('id', id)
+        : await supabase.from('prl_rounds').insert({ season_id: seasonId, ...fields });
       if (error) throw socialError(error);
     },
     onSuccess: invalidate,
@@ -351,7 +370,11 @@ export function useDeletePrlRound() {
   const invalidate = useInvalidatePrl();
   return useMutation({
     mutationFn: async (id: string) => {
-      if (isDemoMode) return;
+      if (isDemoMode) {
+        const i = demoRounds.findIndex((r) => r.id === id);
+        if (i >= 0) demoRounds.splice(i, 1);
+        return;
+      }
       const { error } = await supabase.from('prl_rounds').delete().eq('id', id);
       if (error) throw socialError(error);
     },
