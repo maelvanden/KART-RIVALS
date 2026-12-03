@@ -144,6 +144,15 @@ const messages: Record<string, string> = {
   'prl_config_banner_url_check': 'Lien de la bannière invalide.',
   'prl_config_discord_invite_url_check': 'Le lien Discord doit commencer par https://',
   'new row violates row-level security policy': 'Envoi refusé : réservé aux admins appli.',
+  'Too many chat messages': 'Doucement ! Tu envoies trop de messages, réessaie dans une minute.',
+  'prl_chat_messages_body_check': 'Le message doit faire entre 1 et 500 caractères.',
+  'Round not found': 'Manche introuvable.',
+  'Too many results': 'Trop de pilotes (60 au maximum).',
+  'Invalid driver name': 'Nom de pilote invalide (2 à 40 caractères).',
+  'Invalid result status': 'Statut de résultat invalide.',
+  'prl_results_round_id_driver_name_key': 'Un pilote apparaît deux fois dans les résultats.',
+  'prl_teams_season_name': 'Une écurie porte déjà ce nom dans la saison.',
+  'prl_config_points_scale_check': 'Barème invalide : 1 à 30 nombres entiers positifs.',
   'announcements_link_url_check': 'Le lien doit commencer par https://',
 };
 

@@ -12,31 +12,29 @@ import { useAdminRoles } from '@/features/admin/api';
 import {
   useCreatePrlSeason,
   useDeletePrlNews,
-  useDeletePrlStanding,
   usePrlConfig,
   usePrlNews,
   usePrlRounds,
   usePrlSeason,
-  usePrlStandings,
   usePublishPrlNews,
   useSavePrlConfig,
-  useSavePrlStanding,
 } from '@/features/prl/api';
+import { usePrlTeams, useCreatePrlTeam, useDeletePrlTeam, useUpdatePrlTeam, type PrlTeam } from '@/features/prl/results';
+import { DEFAULT_POINTS_SCALE, parsePointsScale } from '@/features/prl/results-utils';
+import { TEAM_COLORS } from '@/features/social/colors';
+import { Select } from '@/components/ui/select';
 import { ImageField } from '@/features/prl/components/image-field';
 import { roundSummary } from '@/features/prl/formats';
 import { SectionTitle } from '@/features/social/components/section-title';
 import { confirmAction } from '@/lib/confirm';
 import { colors, spacing } from '@/theme';
 
-const int = (s: string) => Math.max(0, Number.parseInt(s, 10) || 0);
-
-/** Gestion de la Pace Racing League : textes et Discord, saison, calendrier, classement, actus (admins appli). */
+/** Gestion de la Pace Racing League : textes et Discord, saison, calendrier et résultats, écuries, actus (admins appli). */
 export default function AdminPrlScreen() {
   const isAppAdmin = !!useAdminRoles().data?.is_app_admin;
   const config = usePrlConfig();
   const season = usePrlSeason();
   const rounds = usePrlRounds(season.data?.id);
-  const standings = usePrlStandings(season.data?.id);
   const news = usePrlNews();
 
   if (!isAppAdmin) {
@@ -59,7 +57,7 @@ export default function AdminPrlScreen() {
       <ConfigForm initial={config.data} />
       <SeasonForm current={season.data ? `${season.data.name}${season.data.game ? ` · ${season.data.game}` : ''}` : null} />
       <RoundsForm seasonId={season.data?.id} rounds={rounds.data} />
-      <StandingsForm seasonId={season.data?.id} rows={standings.data} />
+      <TeamsForm seasonId={season.data?.id} />
       <NewsForm items={news.data} />
     </Screen>
   );
@@ -77,6 +75,8 @@ function ConfigForm({ initial }: { initial: ReturnType<typeof usePrlConfig>['dat
   const [description, setDescription] = useState(initial?.description ?? '');
   const [rules, setRules] = useState(initial?.rules ?? '');
   const [invite, setInvite] = useState(initial?.discord_invite_url ?? '');
+  const [scale, setScale] = useState((initial?.points_scale ?? DEFAULT_POINTS_SCALE).join(' '));
+  const parsedScale = parsePointsScale(scale);
   // undefined = image inchangée ; null = retirée ; texte = nouvelle image choisie (URI locale).
   const [logo, setLogo] = useState<string | null | undefined>(undefined);
   const [banner, setBanner] = useState<string | null | undefined>(undefined);
@@ -89,12 +89,15 @@ function ConfigForm({ initial }: { initial: ReturnType<typeof usePrlConfig>['dat
       <Input label="Lien d’invitation Discord (https://…)" value={invite} onChangeText={setInvite} autoCapitalize="none" keyboardType="url" />
       <Input label="À propos" value={description} onChangeText={setDescription} multiline maxLength={1500} style={styles.multi} />
       <Input label="Règlement" value={rules} onChangeText={setRules} multiline maxLength={6000} style={[styles.multi, { minHeight: 140 }]} />
+      <Input label="Barème des points (1er, 2e, 3e… séparés par des espaces)" value={scale} onChangeText={setScale} keyboardType="numbers-and-punctuation" />
+      {!parsedScale ? <Text style={{ color: colors.danger }}>Barème invalide : des nombres entiers positifs séparés par des espaces.</Text> : null}
       <Feedback error={save.error} done={save.isSuccess} />
       <Button
         title="Enregistrer"
+        disabled={!parsedScale}
         loading={save.isPending}
         onPress={() => save.mutate(
-            { tagline, description, rules, discord_invite_url: invite, logoUri: logo, bannerUri: banner },
+            { tagline, description, rules, discord_invite_url: invite, points_scale: parsedScale!, logoUri: logo, bannerUri: banner },
             { onSuccess: () => { setLogo(undefined); setBanner(undefined); } },
           )}
       />
@@ -150,7 +153,10 @@ function RoundsForm({ seasonId, rounds }: { seasonId?: string; rounds?: ReturnTy
                 </Text>
               ) : null}
             </View>
-            <Button title="Modifier" variant="secondary" onPress={() => router.push({ pathname: '/admin/prl-round', params: { id: r.id } })} />
+            <View style={{ gap: spacing.sm }}>
+              <Button title="Résultats" onPress={() => router.push({ pathname: '/admin/prl-results', params: { id: r.id } })} />
+              <Button title="Modifier" variant="secondary" onPress={() => router.push({ pathname: '/admin/prl-round', params: { id: r.id } })} />
+            </View>
           </View>
         );
       })}
@@ -164,59 +170,57 @@ function RoundsForm({ seasonId, rounds }: { seasonId?: string; rounds?: ReturnTy
   );
 }
 
-function StandingsForm({ seasonId, rows }: { seasonId?: string; rows?: ReturnType<typeof usePrlStandings>['data'] }) {
-  const save = useSavePrlStanding(seasonId);
-  const remove = useDeletePrlStanding();
+function TeamsForm({ seasonId }: { seasonId?: string }) {
+  const teams = usePrlTeams(seasonId);
+  const create = useCreatePrlTeam(seasonId);
   const [name, setName] = useState('');
-  const [points, setPoints] = useState('');
-  const [wins, setWins] = useState('');
-  const [podiums, setPodiums] = useState('');
-  const [played, setPlayed] = useState('');
+  const [color, setColor] = useState<string>(TEAM_COLORS[0].value);
   return (
     <Card style={styles.card}>
-      <SectionTitle title="Classement" detail={`${rows?.length ?? 0} pilote${(rows?.length ?? 0) > 1 ? 's' : ''}`} />
-      <Text variant="caption">Saisis un nom déjà présent pour mettre à jour sa ligne.</Text>
-      {rows?.map((s) => (
-        <View key={s.id} style={styles.line}>
-          <Text style={{ flex: 1 }} numberOfLines={1}>
-            {s.driver_name} · {s.points} pts
-          </Text>
-          <Button
-            title="Modifier"
-            variant="ghost"
-            onPress={() => {
-              setName(s.driver_name);
-              setPoints(String(s.points));
-              setWins(String(s.wins));
-              setPodiums(String(s.podiums));
-              setPlayed(String(s.rounds_played));
-            }}
-          />
-          <Button title="Suppr." variant="ghost" onPress={() => confirmAction('Retirer du classement ?', s.driver_name, 'Retirer', () => remove.mutate(s.id))} />
-        </View>
-      ))}
-      <Input label="Pilote" value={name} onChangeText={setName} maxLength={40} />
-      <View style={styles.grid}>
-        <View style={styles.cell}><Input label="Points" value={points} onChangeText={setPoints} keyboardType="number-pad" /></View>
-        <View style={styles.cell}><Input label="Victoires" value={wins} onChangeText={setWins} keyboardType="number-pad" /></View>
-      </View>
-      <View style={styles.grid}>
-        <View style={styles.cell}><Input label="Podiums" value={podiums} onChangeText={setPodiums} keyboardType="number-pad" /></View>
-        <View style={styles.cell}><Input label="Manches" value={played} onChangeText={setPlayed} keyboardType="number-pad" /></View>
-      </View>
-      <Feedback error={save.error ?? remove.error} done={save.isSuccess} />
+      <SectionTitle title="Écuries" detail={`${teams.data?.length ?? 0}`} />
+      <Text variant="caption">Les écuries se créent aussi toutes seules à l’import des résultats. Ici, change leur nom ou leur couleur.</Text>
+      {teams.data?.map((t) => <TeamRow key={t.id} team={t} />)}
+      <Input label="Nouvelle écurie" value={name} onChangeText={setName} maxLength={40} />
+      <Select label="Couleur" options={TEAM_COLORS.map((c) => ({ value: c.value as string, label: c.label }))} value={color} onChange={setColor} />
+      <Feedback error={create.error} done={create.isSuccess} />
       <Button
-        title="Enregistrer la ligne"
+        title="Ajouter l’écurie"
+        variant="secondary"
         disabled={!seasonId || name.trim().length < 2}
-        loading={save.isPending}
-        onPress={() =>
-          save.mutate(
-            { driver_name: name, points: int(points), wins: int(wins), podiums: int(podiums), rounds_played: int(played) },
-            { onSuccess: () => { setName(''); setPoints(''); setWins(''); setPodiums(''); setPlayed(''); } },
-          )
-        }
+        loading={create.isPending}
+        onPress={() => create.mutate({ name, color }, { onSuccess: () => setName('') })}
       />
     </Card>
+  );
+}
+
+function TeamRow({ team }: { team: PrlTeam }) {
+  const update = useUpdatePrlTeam();
+  const remove = useDeletePrlTeam();
+  const [name, setName] = useState(team.name);
+  const dirty = name.trim() !== team.name && name.trim().length >= 2;
+  const colorOptions = TEAM_COLORS.some((c) => c.value === team.color)
+    ? TEAM_COLORS.map((c) => ({ value: c.value as string, label: c.label }))
+    : [...TEAM_COLORS.map((c) => ({ value: c.value as string, label: c.label })), { value: team.color, label: team.color }];
+  return (
+    <View style={styles.teamRow}>
+      <View style={[styles.dot, { backgroundColor: team.color }]} />
+      <View style={{ flex: 1, gap: spacing.sm }}>
+        <Input label="Nom" value={name} onChangeText={setName} maxLength={40} />
+        <Select label="Couleur" options={colorOptions} value={team.color} onChange={(c) => update.mutate({ id: team.id, name: team.name, color: c })} />
+        {update.error || remove.error ? <Text style={{ color: colors.danger }}>{(update.error ?? remove.error)!.message}</Text> : null}
+        <View style={styles.line}>
+          {dirty ? <Button title="Renommer" variant="secondary" loading={update.isPending} onPress={() => update.mutate({ id: team.id, name, color: team.color })} /> : null}
+          <Button
+            title="Supprimer"
+            variant="ghost"
+            onPress={() =>
+              confirmAction('Supprimer l’écurie ?', `${team.name} : ses résultats restent mais n’ont plus d’écurie.`, 'Supprimer', () => remove.mutate(team.id))
+            }
+          />
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -268,4 +272,6 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   grid: { flexDirection: 'row', gap: spacing.md },
   cell: { flex: 1 },
+  teamRow: { flexDirection: 'row', gap: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
+  dot: { width: 12, height: 12, borderRadius: 6, marginTop: 6 },
 });
