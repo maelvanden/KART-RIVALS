@@ -4,9 +4,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Chips } from '@/components/ui/chips';
 import { Input } from '@/components/ui/input';
 import { Screen } from '@/components/ui/screen';
+import { Select } from '@/components/ui/select';
 import { EmptyState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { useAdminRoles } from '@/features/admin/api';
@@ -128,39 +128,29 @@ function RoundForm({ seasonId, seasonGame, existing, nextNo }: { seasonId: strin
       <Card style={styles.card}>
         <Text variant="heading">{existing ? `Modifier la manche ${existing.round_no}` : 'Nouvelle manche'}</Text>
 
-        <View style={styles.field}>
-          <Text variant="label">Jeu</Text>
-          <Chips
-            options={[...GAMES.map((g) => ({ value: g as string, label: g })), { value: OTHER, label: 'Autre…' }]}
-            value={gameChoice}
-            onChange={setGameChoice}
-          />
-          {gameChoice === OTHER ? <Input label="Nom du jeu" value={gameOther} onChangeText={setGameOther} maxLength={60} /> : null}
-        </View>
+        <Select
+          label="Jeu"
+          options={[...GAMES.map((g) => ({ value: g as string, label: g })), { value: OTHER, label: 'Autre…' }]}
+          value={gameChoice}
+          onChange={setGameChoice}
+        />
+        {gameChoice === OTHER ? <Input label="Nom du jeu" value={gameOther} onChangeText={setGameOther} maxLength={60} /> : null}
 
-        <View style={styles.field}>
-          <Text variant="label">Classe de voiture</Text>
-          <Chips
-            options={[...CAR_CLASSES.map((c) => ({ value: c as string, label: c })), { value: OTHER, label: 'Autre…' }]}
-            value={classChoice}
-            onChange={setClassChoice}
-          />
-          {classChoice === OTHER ? <Input label="Classe" value={classOther} onChangeText={setClassOther} maxLength={60} /> : null}
-        </View>
+        <Select
+          label="Classe de voiture"
+          options={[...CAR_CLASSES.map((c) => ({ value: c as string, label: c })), { value: OTHER, label: 'Autre…' }]}
+          value={classChoice}
+          onChange={setClassChoice}
+        />
+        {classChoice === OTHER ? <Input label="Classe" value={classOther} onChangeText={setClassOther} maxLength={60} /> : null}
 
         <Input label="Circuit" value={circuit} onChangeText={setCircuit} maxLength={80} placeholder="Spa-Francorchamps" />
         <DateTimeField value={startsAt} onChange={setStartsAt} />
 
         {f1 ? (
           <>
-            <View style={styles.field}>
-              <Text variant="label">Course</Text>
-              <Chips options={F1_RACE_LENGTHS} value={f1Race} onChange={setF1Race} />
-            </View>
-            <View style={styles.field}>
-              <Text variant="label">Qualifications</Text>
-              <Chips options={F1_QUALIFYING} value={f1Quali} onChange={setF1Quali} />
-            </View>
+            <Select label="Course" options={F1_RACE_LENGTHS} value={f1Race} onChange={setF1Race} />
+            <Select label="Qualifications" options={F1_QUALIFYING} value={f1Quali} onChange={setF1Quali} />
           </>
         ) : (
           <View style={styles.grid}>
@@ -204,7 +194,6 @@ function RoundForm({ seasonId, seasonGame, existing, nextNo }: { seasonId: strin
 
 const styles = StyleSheet.create({
   card: { gap: spacing.lg },
-  field: { gap: spacing.sm },
   grid: { flexDirection: 'row', gap: spacing.md },
   cell: { flex: 1 },
   cellSmall: { width: 80 },

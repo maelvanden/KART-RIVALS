@@ -1,7 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Chips } from '@/components/ui/chips';
-import { Text } from '@/components/ui/text';
+import { Select } from '@/components/ui/select';
 import { spacing } from '@/theme';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -47,7 +46,7 @@ function dayOptions(selected: Date) {
 
 type Props = { value: Date; onChange: (d: Date) => void };
 
-/** Choix de la date et de l'heure en trois rangées de puces : jour, heure, minutes (par quarts d'heure). */
+/** Choix de la date et de l'heure : trois menus déroulants sur une ligne (jour, heure, minutes par quarts d'heure). */
 export function DateTimeField({ value, onChange }: Props) {
   const days = dayOptions(value);
   const pick = (patch: { day?: Date; hour?: number; minute?: number }) => {
@@ -62,26 +61,37 @@ export function DateTimeField({ value, onChange }: Props) {
   const minutes = MINUTES.includes(value.getMinutes()) ? MINUTES : [...MINUTES, value.getMinutes()].sort((a, b) => a - b);
 
   return (
-    <View style={styles.field}>
-      <Text variant="label">Date et heure</Text>
-      <Chips
-        options={days.map((d) => ({ value: d.value, label: d.label }))}
-        value={key(value)}
-        onChange={(k) => pick({ day: days.find((d) => d.value === k)?.date })}
-      />
-      <Chips options={HOURS.map((h) => ({ value: h, label: `${h} h` }))} value={value.getHours()} onChange={(hour) => pick({ hour })} />
-      <Chips
-        options={minutes.map((m) => ({ value: m, label: `:${String(m).padStart(2, '0')}` }))}
-        value={value.getMinutes()}
-        onChange={(minute) => pick({ minute })}
-      />
-      <Text variant="caption">
-        {value.toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
-      </Text>
+    <View style={styles.row}>
+      <View style={styles.day}>
+        <Select
+          label="Jour"
+          options={days.map((d) => ({ value: d.value, label: d.label }))}
+          value={key(value)}
+          onChange={(k) => pick({ day: days.find((d) => d.value === k)?.date })}
+        />
+      </View>
+      <View style={styles.small}>
+        <Select
+          label="Heure"
+          options={HOURS.map((h) => ({ value: h, label: `${h} h` }))}
+          value={value.getHours()}
+          onChange={(hour) => pick({ hour })}
+        />
+      </View>
+      <View style={styles.small}>
+        <Select
+          label="Min"
+          options={minutes.map((m) => ({ value: m, label: `:${String(m).padStart(2, '0')}` }))}
+          value={value.getMinutes()}
+          onChange={(minute) => pick({ minute })}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { gap: spacing.sm },
+  row: { flexDirection: 'row', gap: spacing.sm },
+  day: { flex: 2 },
+  small: { flex: 1 },
 });
