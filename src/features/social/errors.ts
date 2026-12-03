@@ -144,6 +144,8 @@ const messages: Record<string, string> = {
   'prl_config_banner_url_check': 'Lien de la bannière invalide.',
   'prl_config_discord_invite_url_check': 'Le lien Discord doit commencer par https://',
   'new row violates row-level security policy': 'Envoi refusé : réservé aux admins appli.',
+  'Too many chat messages': 'Doucement ! Tu envoies trop de messages, réessaie dans une minute.',
+  'prl_chat_messages_body_check': 'Le message doit faire entre 1 et 500 caractères.',
   'announcements_link_url_check': 'Le lien doit commencer par https://',
 };
 

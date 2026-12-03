@@ -21,6 +21,7 @@ import {
   type PrlRound,
   type PrlStanding,
 } from '@/features/prl/api';
+import { usePrlChat } from '@/features/prl/chat';
 import { roundSummary } from '@/features/prl/formats';
 import { PrlHero } from '@/features/prl/components/prl-hero';
 import { DiscordLinkCard } from '@/features/profile/components/discord-link-card';
@@ -28,7 +29,7 @@ import { useMyProfile } from '@/features/profile/api';
 import { router } from 'expo-router';
 import { colors, fonts, radius, spacing } from '@/theme';
 
-type Tab = 'home' | 'calendar' | 'standings' | 'news';
+type Tab = 'home' | 'calendar' | 'standings' | 'news' | 'chat';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -83,6 +84,7 @@ export default function PrlScreen() {
           { value: 'calendar', label: 'Calendrier' },
           { value: 'standings', label: 'Classement' },
           { value: 'news', label: 'Actus' },
+          { value: 'chat', label: 'Discussion' },
         ]}
         value={tab}
         onChange={setTab}
@@ -94,6 +96,11 @@ export default function PrlScreen() {
       {tab === 'home' && !loading ? (
         <>
           <DiscordCard url={config.data?.discord_invite_url ?? null} />
+          <Card style={styles.card}>
+            <Text variant="heading">Discussion de la ligue</Text>
+            <Text variant="caption">Un salon dans l’app pour parler avec les autres pilotes de la PRL, en direct.</Text>
+            <Button title="Ouvrir la discussion" variant="secondary" onPress={() => router.push('/prl/chat')} />
+          </Card>
           {profile.data ? <DiscordLinkCard profileId={profile.data.id} /> : null}
           {config.data?.description ? (
             <Card style={styles.card}>
@@ -113,8 +120,32 @@ export default function PrlScreen() {
 
       {tab === 'calendar' ? <Calendar rounds={rounds.data} loading={rounds.isPending && !!season.data} mine={mine.data} hasSeason={!!season.data} /> : null}
       {tab === 'standings' ? <Standings rows={standings.data} loading={standings.isPending && !!season.data} myId={profile.data?.id} /> : null}
+      {tab === 'chat' ? <ChatPreview /> : null}
       {tab === 'news' ? <News items={news.data} loading={news.isPending} /> : null}
     </Screen>
+  );
+}
+
+/** Onglet Discussion : les derniers messages du salon et l'accès à l'écran complet. */
+function ChatPreview() {
+  const chat = usePrlChat();
+  const last = (chat.data ?? []).slice(0, 4);
+  return (
+    <Card style={styles.card}>
+      <Text variant="heading">Discussion de la ligue</Text>
+      {chat.isPending ? <Loading /> : null}
+      {chat.error ? <ErrorState error={chat.error} /> : null}
+      {chat.data && last.length === 0 ? <Text variant="caption">Personne n’a encore parlé. Lance la discussion !</Text> : null}
+      {last.map((m) => (
+        <View key={m.id} style={{ gap: 2 }}>
+          <Text variant="label" style={{ color: colors.neon }}>
+            {m.author?.username ?? 'Pilote'}
+          </Text>
+          <Text numberOfLines={2}>{m.body}</Text>
+        </View>
+      ))}
+      <Button title="Ouvrir la discussion" onPress={() => router.push('/prl/chat')} />
+    </Card>
   );
 }
 
