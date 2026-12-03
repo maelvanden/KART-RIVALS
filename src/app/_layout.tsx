@@ -202,8 +202,10 @@ function RootNavigator() {
         <Stack.Screen name="admin/insights" options={{ ...detailHeader, title: 'Statistiques' }} />
         <Stack.Screen name="welcome" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="prl/index" options={{ ...detailHeader, title: 'Pace Racing League' }} />
+        <Stack.Screen name="prl/driver" options={{ ...detailHeader, title: 'Pilote PRL' }} />
         <Stack.Screen name="prl/chat" options={{ ...detailHeader, title: 'Discussion PRL' }} />
         <Stack.Screen name="admin/prl" options={{ ...detailHeader, title: 'Gérer la PRL' }} />
+        <Stack.Screen name="admin/prl-results" options={{ ...detailHeader, title: 'Résultats PRL' }} />
         <Stack.Screen name="admin/prl-round" options={{ ...detailHeader, presentation: 'modal', title: 'Manche PRL' }} />
         <Stack.Screen name="radio/index" options={{ ...detailHeader, title: 'Radio Paddock' }} />
         <Stack.Screen name="radio/[id]" options={{ ...detailHeader, title: 'Radio Paddock' }} />

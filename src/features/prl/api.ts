@@ -14,6 +14,8 @@ export type PrlConfig = {
   discord_invite_url: string | null;
   logo_url: string | null;
   banner_url: string | null;
+  /** Points par position (1er, 2e…), utilisés pour calculer les classements. */
+  points_scale: number[];
 };
 /** Champs texte du formulaire de la fiche ligue. */
 export type PrlConfigInput = {
@@ -21,6 +23,7 @@ export type PrlConfigInput = {
   description: string;
   rules: string;
   discord_invite_url: string;
+  points_scale: number[];
   /** Image choisie dans la galerie : undefined = inchangée, null = retirée, texte = nouvelle image (URI locale). */
   logoUri?: string | null;
   bannerUri?: string | null;
@@ -63,13 +66,6 @@ export type PrlRoundInput = {
   quali_format: string;
   starts_at: string;
 };
-export type PrlStandingInput = {
-  driver_name: string;
-  points: number;
-  wins: number;
-  podiums: number;
-  rounds_played: number;
-};
 
 const PRL_KEYS = ['prl'];
 
@@ -80,24 +76,20 @@ const inDays = (days: number, hour = 21) => {
   d.setHours(hour, 0, 0, 0);
   return d.toISOString();
 };
-const demoConfig: PrlConfig = {
+export const demoConfig: PrlConfig = {
   tagline: 'La ligue sim racing qui vit sur Discord',
   description: 'Pace Racing League : championnats sim racing, courses en ligne et communauté sur Discord.',
   rules: '1. Respect avant tout : pas d’insultes, pas de conduite dangereuse.\n2. Présence au briefing 15 min avant le départ.\n3. Les décisions des commissaires sont définitives.',
   discord_invite_url: null,
   logo_url: null,
   banner_url: null,
+  points_scale: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
 };
-const demoSeason: PrlSeason = { id: 'prl-s1', name: 'Saison 1', game: 'Assetto Corsa Competizione', is_active: true };
-const demoRounds: PrlRound[] = [
+export const demoSeason: PrlSeason = { id: 'prl-s1', name: 'Saison 1', game: 'Assetto Corsa Competizione', is_active: true };
+export const demoRounds: PrlRound[] = [
   { id: 'prl-r1', season_id: 'prl-s1', round_no: 1, title: 'Manche d’ouverture', circuit: 'Monza', car_class: 'GT3', format: null, game: 'Assetto Corsa Competizione', race_format: 'laps:25', quali_format: 'min:15', starts_at: inDays(-14), registered: 18 },
   { id: 'prl-r2', season_id: 'prl-s1', round_no: 2, title: 'Grand Prix de Spa', circuit: 'Spa-Francorchamps', car_class: 'GT3', format: null, game: 'Assetto Corsa Competizione', race_format: 'laps:30', quali_format: 'min:15', starts_at: inDays(4), registered: 14 },
   { id: 'prl-r3', season_id: 'prl-s1', round_no: 3, title: 'Nocturne F1 à Monaco', circuit: 'Monaco', car_class: 'F1', format: null, game: 'F1 25', race_format: 'pct:35', quali_format: 'f1-q123', starts_at: inDays(18), registered: 6 },
-];
-const demoStandings: PrlStanding[] = [
-  { id: 'prl-p1', season_id: 'prl-s1', driver_name: 'Apex Hunter', profile_id: null, points: 25, wins: 1, podiums: 1, rounds_played: 1 },
-  { id: 'prl-p2', season_id: 'prl-s1', driver_name: 'Late Braker', profile_id: null, points: 18, wins: 0, podiums: 1, rounds_played: 1 },
-  { id: 'prl-p3', season_id: 'prl-s1', driver_name: 'Slipstream', profile_id: null, points: 15, wins: 0, podiums: 1, rounds_played: 1 },
 ];
 const demoNews: PrlNews[] = [
   { id: 'prl-n1', title: 'Inscriptions ouvertes pour Spa', body: 'La manche 2 se court sur le circuit de Spa-Francorchamps. Inscris-toi dans l’appli et confirme ta présence sur Discord.', link_url: null, pinned: true, created_at: inDays(-2, 12) },
@@ -112,7 +104,7 @@ export function usePrlConfig() {
       if (isDemoMode) return demoConfig;
       const { data, error } = await supabase
         .from('prl_config')
-        .select('tagline, description, rules, discord_invite_url, logo_url, banner_url')
+        .select('tagline, description, rules, discord_invite_url, logo_url, banner_url, points_scale')
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -173,25 +165,6 @@ export function useMyPrlRegistrations() {
       const { data, error } = await supabase.from('prl_registrations').select('round_id').eq('profile_id', userId!);
       if (error) throw error;
       return new Set(data.map((r) => r.round_id as string));
-    },
-  });
-}
-
-export function usePrlStandings(seasonId: string | undefined) {
-  return useQuery({
-    queryKey: [...PRL_KEYS, 'standings', seasonId],
-    enabled: !!seasonId,
-    queryFn: async (): Promise<PrlStanding[]> => {
-      if (isDemoMode) return [...demoStandings].sort((a, b) => b.points - a.points || b.wins - a.wins);
-      const { data, error } = await supabase
-        .from('prl_standings')
-        .select('id, season_id, driver_name, profile_id, points, wins, podiums, rounds_played')
-        .eq('season_id', seasonId!)
-        .order('points', { ascending: false })
-        .order('wins', { ascending: false })
-        .limit(200);
-      if (error) throw error;
-      return data;
     },
   });
 }
@@ -292,6 +265,7 @@ export function useSavePrlConfig() {
           description: clean(input.description),
           rules: clean(input.rules),
           discord_invite_url: clean(input.discord_invite_url),
+          points_scale: input.points_scale,
           ...(input.logoUri !== undefined ? { logo_url: input.logoUri } : {}),
           ...(input.bannerUri !== undefined ? { banner_url: input.bannerUri } : {}),
         });
@@ -307,6 +281,7 @@ export function useSavePrlConfig() {
           description: clean(input.description),
           rules: clean(input.rules),
           discord_invite_url: clean(input.discord_invite_url),
+          points_scale: input.points_scale,
           ...images,
           updated_at: new Date().toISOString(),
         })
@@ -376,34 +351,6 @@ export function useDeletePrlRound() {
         return;
       }
       const { error } = await supabase.from('prl_rounds').delete().eq('id', id);
-      if (error) throw socialError(error);
-    },
-    onSuccess: invalidate,
-  });
-}
-
-/** Ajoute ou met à jour la ligne d'un pilote au classement (clé : saison + nom). */
-export function useSavePrlStanding(seasonId: string | undefined) {
-  const invalidate = useInvalidatePrl();
-  return useMutation({
-    mutationFn: async (input: PrlStandingInput) => {
-      if (!seasonId) throw new Error('Crée d’abord une saison.');
-      if (isDemoMode) return;
-      const { error } = await supabase
-        .from('prl_standings')
-        .upsert({ season_id: seasonId, ...input, driver_name: input.driver_name.trim() }, { onConflict: 'season_id,driver_name' });
-      if (error) throw socialError(error);
-    },
-    onSuccess: invalidate,
-  });
-}
-
-export function useDeletePrlStanding() {
-  const invalidate = useInvalidatePrl();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      if (isDemoMode) return;
-      const { error } = await supabase.from('prl_standings').delete().eq('id', id);
       if (error) throw socialError(error);
     },
     onSuccess: invalidate,
