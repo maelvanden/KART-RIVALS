@@ -65,7 +65,7 @@ export const JOURNAL_CATEGORIES: { value: string; label: string; actions: string
     actions: ['cancel_tournament', 'remove_tournament_pilot', 'tournament_walkover', 'tournament_official', 'tournament_unofficial'],
   },
   { value: 'teams', label: 'Écuries', actions: ['rename_team', 'team_remove_logo', 'team_clear_message', 'transfer_team', 'dissolve_team'] },
-  { value: 'settings', label: 'Réglages', actions: ['app_settings', 'set_gear_price', 'announcement', 'add_moderator', 'remove_moderator'] },
+  { value: 'settings', label: 'Réglages', actions: ['app_settings', 'set_gear_price', 'announcement', 'add_moderator', 'remove_moderator', 'app_error'] },
 ];
 
 const SINCE_MS: Record<Exclude<JournalPeriod, 'all'>, number> = { '24h': 86_400_000, '7d': 7 * 86_400_000, '30d': 30 * 86_400_000 };

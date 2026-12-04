@@ -21,6 +21,19 @@ de suite avec « Pas de réseau ». Ne sont pas gardés : outils d'administratio
 (`src/lib/offline-rules.ts`). Le cache est effacé à la déconnexion et à chaque nouvelle version ou mise à jour OTA. Aucun
 module natif : la fonctionnalité part en mise à jour OTA.
 
+## Suivi des plantages
+
+Sans outil tiers : les erreurs JavaScript partent dans la table `app_errors` de Supabase (migration
+`20261231000104_app_errors.sql`, module `src/lib/crash-reporting.ts`). Sont captés les écrans qui plantent
+(`ErrorBoundary` du layout racine, qui propose « Réessayer ») et les erreurs non gérées (`ErrorUtils`), y compris celles
+qui ferment l'appli : chaque erreur est d'abord gardée sur le téléphone et part au lancement suivant si l'envoi n'a pas pu
+se faire. Joints : écran ouvert, version, mise à jour OTA, système et modèle, pilote connecté. Le panel admin (« Plantages »,
+admins appli) regroupe les erreurs identiques, montre les dernières occurrences avec leur pile d'appels, et un groupe se
+marque corrigé ; il revient s'il se reproduit. Une alerte part aux admins appli à la première apparition d'un plantage (ou
+à son retour). Garde-fous : 60 erreurs par heure et par pilote, conservation 90 jours. Rien n'est envoyé en développement
+ni en mode démo. Limites : les plantages natifs et les promesses rejetées sans `catch` ne sont pas captés, et les piles
+d'appels pointent vers le code compilé (pas de source maps). Aucun module natif : la fonctionnalité part en OTA.
+
 ## Tests
 
 - `npm test` : tests unitaires (lanceur intégré de Node 22, sans dépendance) — import des résultats PRL
@@ -28,7 +41,7 @@ module natif : la fonctionnalité part en mise à jour OTA.
   (`supabase/functions/_shared/test/ticket.test.mjs`), API Discord. Lancés par la CI « Vérifier l'application ».
 - `npm run test:db` : tests SQL pgTAP (`supabase/tests/*.test.sql`) — moteur ELO (`confirm_match`, facteurs K, égalités,
   contestation, points), validation des tickets (`record_time_attack_ticket` : règle d'or, échéance, ticket ou photo déjà
-  utilisés, abandon et vérification manuelle), défis des kartings. `scripts/db-test/run.sh` crée une base vide, imite ce que
+  utilisés, abandon et vérification manuelle), défis des kartings, suivi des plantages. `scripts/db-test/run.sh` crée une base vide, imite ce que
   Supabase installe (rôles, `auth.uid()`, storage, realtime, pg_net : `scripts/db-test/supabase-stubs.sql`), rejoue toutes
   les migrations puis lance les tests, chacun dans une transaction annulée. Il faut un Postgres 16 local avec PostGIS,
   pgTAP et pg_cron (`shared_preload_libraries = 'pg_cron'`, `cron.database_name = 'kart_rivals_test'`). La CI « Tester la

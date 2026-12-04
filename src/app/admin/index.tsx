@@ -356,6 +356,12 @@ export default function AdminScreen() {
             alert={settingsAlert}
             onPress={() => router.push('/admin/settings')}
           />
+          <MenuRow
+            icon={icons.report}
+            title="Plantages"
+            detail="Erreurs de l’appli chez les pilotes, regroupées"
+            onPress={() => router.push('/admin/errors')}
+          />
         </>
       ) : null}
 

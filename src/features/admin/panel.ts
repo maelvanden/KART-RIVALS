@@ -1529,6 +1529,8 @@ export function actionLabel(a: Pick<AdminAction, 'action' | 'details'>): string 
       return 'Nommé modérateur';
     case 'remove_moderator':
       return 'Rôle de modérateur retiré';
+    case 'app_error':
+      return `Plantage ${d.resolved ? 'marqué corrigé' : 'rouvert'}${d.message ? ` : « ${String(d.message).slice(0, 80)} »` : ''}`;
     case 'announcement':
       return `Annonce ${d.starts_at ? 'programmée' : 'publiée'}${d.region ? ` (${d.region})` : ''}${d.title ? ` : « ${d.title} »` : ''}`;
     default:

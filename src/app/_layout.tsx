@@ -6,7 +6,7 @@ import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import { Oswald_600SemiBold } from '@expo-google-fonts/oswald/600SemiBold';
 import { Oswald_700Bold } from '@expo-google-fonts/oswald/700Bold';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { DarkTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, ThemeProvider, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -35,11 +35,33 @@ import { useWelcomeSeen } from '@/features/welcome/seen';
 import { usePilotWidget } from '@/features/widgets/pilot-widget';
 import { WelcomeTour } from '@/features/welcome/welcome-tour';
 import { useMyProfile } from '@/features/profile/api';
+import { installCrashReporting, reportError, setCrashRoute } from '@/lib/crash-reporting';
 import { persistOptions, queryClient } from '@/lib/query-client';
 import { colors } from '@/theme';
 
 // L'écran de lancement reste affiché jusqu'au chargement des polices (pas de saut de typo).
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Suivi des plantages (panel admin > Plantages) : erreurs non gérées, et envoi de celles du lancement précédent.
+installCrashReporting();
+
+/** Un écran a planté : l'erreur part au suivi des plantages, le pilote peut réessayer sans relancer l'appli. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportError(error, 'render');
+  }, [error]);
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
+      <Text variant="title" style={{ textAlign: 'center' }}>
+        L’appli a calé
+      </Text>
+      <Text style={{ textAlign: 'center', color: colors.textMuted }}>
+        Le problème a été signalé automatiquement à l’équipe. Tu peux relancer l’écran.
+      </Text>
+      <Button title="Réessayer" size="lg" onPress={retry} />
+    </View>
+  );
+}
 
 const navigationTheme = {
   ...DarkTheme,
@@ -68,6 +90,9 @@ const detailHeader = {
 
 function RootNavigator() {
   const { isLoading, userId, signOut } = useAuth();
+  // Écran ouvert, joint aux erreurs envoyées au suivi des plantages.
+  const pathname = usePathname();
+  useEffect(() => setCrashRoute(pathname), [pathname]);
   const profile = useMyProfile();
   const account = useAccountStatus(profile.data ? userId : null);
   const warning = useMyPendingWarning(profile.data ? userId : null);
@@ -177,6 +202,7 @@ function RootNavigator() {
         <Stack.Screen name="bounty/[id]" options={{ ...detailHeader, title: 'Défi karting' }} />
         <Stack.Screen name="admin/bounty" options={{ ...detailHeader, presentation: 'modal', title: 'Lancer un défi' }} />
         <Stack.Screen name="admin/index" options={{ ...detailHeader, title: 'Administration' }} />
+        <Stack.Screen name="admin/errors" options={{ ...detailHeader, title: 'Plantages' }} />
         <Stack.Screen name="admin/reports" options={{ ...detailHeader, title: 'Signalements' }} />
         <Stack.Screen name="admin/track/[id]" options={{ ...detailHeader, title: 'Gérer la fiche' }} />
         <Stack.Screen name="admin/track/reviews" options={{ ...detailHeader, title: 'Avis des pilotes' }} />
