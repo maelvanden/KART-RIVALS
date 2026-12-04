@@ -5,7 +5,7 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import { Oswald_600SemiBold } from '@expo-google-fonts/oswald/600SemiBold';
 import { Oswald_700Bold } from '@expo-google-fonts/oswald/700Bold';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, ThemeProvider } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { useFonts } from 'expo-font';
@@ -14,6 +14,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { OfflineBanner } from '@/components/offline-banner';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
@@ -34,12 +35,11 @@ import { useWelcomeSeen } from '@/features/welcome/seen';
 import { usePilotWidget } from '@/features/widgets/pilot-widget';
 import { WelcomeTour } from '@/features/welcome/welcome-tour';
 import { useMyProfile } from '@/features/profile/api';
+import { persistOptions, queryClient } from '@/lib/query-client';
 import { colors } from '@/theme';
 
 // L'écran de lancement reste affiché jusqu'au chargement des polices (pas de saut de typo).
 SplashScreen.preventAutoHideAsync().catch(() => {});
-
-const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
 
 const navigationTheme = {
   ...DarkTheme,
@@ -240,13 +240,15 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <QueryClientProvider client={queryClient}>
+    // Dernières données restaurées depuis le téléphone avant le premier rendu des écrans (mode hors ligne).
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <AuthProvider>
         <ThemeProvider value={navigationTheme}>
           <StatusBar style="light" />
           <RootNavigator />
+          <OfflineBanner />
         </ThemeProvider>
       </AuthProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

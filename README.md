@@ -9,6 +9,18 @@ sur des circuits locaux, valider les résultats à deux et grimper au classement
 - Supabase : Auth, PostgreSQL + PostGIS, Realtime, Edge Functions
 - TanStack Query, React Hook Form, Zod
 
+## Mode hors ligne
+
+Sur un circuit, le réseau est souvent mauvais : le cache TanStack Query est gardé sur le téléphone
+(`src/lib/query-client.ts`, `PersistQueryClientProvider` + AsyncStorage, 3 jours). Au lancement, les dernières données
+reçues s'affichent tout de suite, puis se rafraîchissent si le réseau répond. Une requête qui échoue faute de réseau fait
+passer l'appli « hors ligne » : les requêtes se mettent en pause en gardant leurs données (pas d'écran d'erreur), une
+pastille « Hors ligne » s'affiche (`src/components/offline-banner.tsx`) et une sonde vers Supabase vérifie le réseau toutes
+les 15 s et au retour au premier plan. Les actions ne sont jamais mises en file d'attente : sans réseau elles échouent tout
+de suite avec « Pas de réseau ». Ne sont pas gardés : outils d'administration, liens signés, codes et recherches
+(`src/lib/offline-rules.ts`). Le cache est effacé à la déconnexion et à chaque nouvelle version ou mise à jour OTA. Aucun
+module natif : la fonctionnalité part en mise à jour OTA.
+
 ## Tests
 
 - `npm test` : tests unitaires (lanceur intégré de Node 22, sans dépendance) — import des résultats PRL

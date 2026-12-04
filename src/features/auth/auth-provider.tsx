@@ -3,6 +3,7 @@ import { createContext, use, useEffect, useState, type PropsWithChildren } from 
 
 import { unregisterPushToken } from '@/features/notifications/push';
 import { demoProfile, isDemoMode } from '@/lib/demo';
+import { clearQueryCache } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
 
 type AuthState = {
@@ -23,7 +24,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setSession(data.session);
       setIsLoading(false);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      // Déconnexion (y compris session expirée) : les données du compte ne restent ni en mémoire ni sur le téléphone.
+      if (event === 'SIGNED_OUT') clearQueryCache();
+      setSession(next);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -34,6 +39,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (isDemoMode) return;
       await unregisterPushToken().catch(() => {});
       await supabase.auth.signOut();
+      await clearQueryCache();
     },
   };
 
