@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -67,12 +67,13 @@ export default function TimeAttackScreen() {
   );
 }
 
-/** Avant de rouler : choix du circuit et check-in. */
+/** Avant de rouler : choix du circuit (pré-choisi depuis un défi karting) et check-in. */
 function CheckIn() {
   const tracks = useTracks();
   const profile = useMyProfile();
   const start = useStartTimeAttack();
-  const [trackId, setTrackId] = useState<string | null>(null);
+  const params = useLocalSearchParams<{ trackId?: string }>();
+  const [trackId, setTrackId] = useState<string | null>(params.trackId ?? null);
   const selected = trackId ?? profile.data?.home_track_id ?? tracks.data?.[0]?.id ?? null;
 
   return (

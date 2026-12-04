@@ -174,6 +174,8 @@ function RootNavigator() {
         <Stack.Screen name="events" options={{ ...detailHeader, title: 'Agenda des kartings' }} />
         <Stack.Screen name="event/[id]" options={{ ...detailHeader, title: 'Événement' }} />
         <Stack.Screen name="admin/event" options={{ ...detailHeader, presentation: 'modal', title: 'Publier' }} />
+        <Stack.Screen name="bounty/[id]" options={{ ...detailHeader, title: 'Défi karting' }} />
+        <Stack.Screen name="admin/bounty" options={{ ...detailHeader, presentation: 'modal', title: 'Lancer un défi' }} />
         <Stack.Screen name="admin/index" options={{ ...detailHeader, title: 'Administration' }} />
         <Stack.Screen name="admin/reports" options={{ ...detailHeader, title: 'Signalements' }} />
         <Stack.Screen name="admin/track/[id]" options={{ ...detailHeader, title: 'Gérer la fiche' }} />

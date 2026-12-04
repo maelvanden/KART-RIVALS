@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { useMyProfile, useUpdateProfile } from '@/features/profile/api';
 import { useTrack, useTrackLapRecords, useTrackLeaderboard } from '@/features/tracks/api';
+import { TrackBounties } from '@/features/bounties/components/track-bounties';
 import { TrackEvents } from '@/features/events/components/track-events';
 import { TrackManageLink } from '@/features/admin/components/track-manage-link';
 import { useLogTrackView } from '@/features/admin/track-stats';
@@ -106,6 +107,7 @@ export default function TrackScreen() {
 
           <TrackTournaments trackId={t.id} />
           <TrackSessions trackId={t.id} />
+          <TrackBounties trackId={t.id} />
           <TrackEvents trackId={t.id} />
           <TrackLayoutCard track={t} />
           <TrackGallery trackId={t.id} trackName={t.name} />

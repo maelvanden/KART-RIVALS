@@ -5,7 +5,7 @@ sur des circuits locaux, valider les résultats à deux et grimper au classement
 
 ## Stack
 
-- Expo (SDK 57) + Expo Router + TypeScript
+- Expo (SDK 58) + Expo Router + TypeScript
 - Supabase : Auth, PostgreSQL + PostGIS, Realtime, Edge Functions
 - TanStack Query, React Hook Form, Zod
 
@@ -153,6 +153,19 @@ Agenda & promos des kartings (migration `…_track_events.sql`, écrans `src/app
 promos (`save_track_event`, `delete_track_event`). Le code promo n'est pas lisible directement : `reveal_promo` le livre et
 compte les pilotes qui l'ont affiché ; « Ça m'intéresse » (`toggle_event_interest`) ; statistiques pour le karting
 (`manage_track_events`) ; mise à la une par un admin appli (`set_event_featured`).
+
+Défis sponsorisés des kartings (migration `…_track_bounties.sql`, écrans `src/app/bounty/[id].tsx` et
+`src/app/admin/bounty.tsx`, section « Défis du karting » de la fiche circuit et onglet « Défis » de l'agenda) : un admin
+karting lance « Bats 42.500 s ce mois-ci » avec un lot (`save_track_bounty` : temps cible, période de 3 mois max, lot,
+1 à 100 gagnants ou illimité, code de retrait facultatif ; 5 défis en cours max par circuit ; pas de défi rétroactif ;
+une fois commencé, temps, début et nombre de lots sont figés et la fin ne peut que reculer). Seuls les chronos certifiés
+comptent : session Time Attack validée sur le circuit, check-in après le début, ticket avant la fin, meilleur tour ≤ temps
+cible. Les qualifiés sont recalculés à chaque lecture (`bounty_qualifiers`, `track_bounties_list`) : un chrono annulé après
+vérification sort du défi. Classement à l'heure du ticket, un pilote compte une fois ; comptes de démo, bannis et admins du
+karting exclus. Les gagnants affichent leur code (`claim_bounty_prize`, jusqu'à 30 jours après la fin, table
+`bounty_claims`) et le karting note chaque lot remis (`set_bounty_prize_handed`). Notifications : nouveau défi (pilotes du
+circuit ayant accepté les promos), défi réussi (pilote), lot gagné (admins du karting). Un défi avec des qualifiés ne se
+supprime plus, sauf par un admin appli (`delete_track_bounty`).
 
 Badges (migration `…_badges.sql`) : « pilote vérifié » pour au moins un Time Attack validé par ticket
 (`verified_pilots`, affiché à côté du pseudo) ; « karting officiel » quand la fiche a un admin karting

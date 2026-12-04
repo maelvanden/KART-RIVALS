@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, icons } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { bountyState, useTrackBounties } from '@/features/bounties/api';
 import { useUpcomingEvents } from '@/features/events/api';
 import { colors, radius, spacing } from '@/theme';
 
@@ -12,6 +13,7 @@ export function AgendaBanner() {
   const list = events.data ?? [];
   const promos = list.filter((e) => e.kind === 'promo').length;
   const next = list.find((e) => e.featured) ?? list.find((e) => e.kind === 'event');
+  const bounties = (useTrackBounties().data ?? []).filter((b) => bountyState(b) === 'running');
 
   return (
     <Pressable
@@ -22,15 +24,21 @@ export function AgendaBanner() {
         <Icon name={icons.ticket} size={20} color={colors.onNeon} />
       </View>
       <View style={styles.body}>
-        <Text style={styles.title}>Agenda & promos des kartings</Text>
+        <Text style={styles.title}>Défis, agenda & promos des kartings</Text>
         <Text variant="caption" numberOfLines={1}>
           {next
             ? `${next.featured ? 'À la une · ' : ''}${next.title}${next.track ? ` · ${next.track.name}` : ''}`
             : 'Soirées, Grands Prix et codes promo'}
         </Text>
-        {list.length > 0 ? (
+        {list.length > 0 || bounties.length > 0 ? (
           <Text style={styles.count}>
-            {list.length - promos} événement{list.length - promos > 1 ? 's' : ''} · {promos} promo{promos > 1 ? 's' : ''}
+            {[
+              bounties.length > 0 ? `${bounties.length} défi${bounties.length > 1 ? 's' : ''}` : null,
+              `${list.length - promos} événement${list.length - promos > 1 ? 's' : ''}`,
+              `${promos} promo${promos > 1 ? 's' : ''}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
         ) : null}
       </View>
