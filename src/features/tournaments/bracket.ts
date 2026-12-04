@@ -156,3 +156,7 @@ export function conditionsLabel(t: { min_elo: number | null; max_elo: number | n
 
 export const meetsConditions = (t: { min_elo: number | null; max_elo: number | null }, elo: number) =>
   (t.min_elo === null || elo >= t.min_elo) && (t.max_elo === null || elo <= t.max_elo);
+
+/** Pseudo d'un inscrit (« Pilote » s'il n'est plus inscrit ou pas encore désigné). */
+export const pilotName = (t: Tournament, pilotId: string | null) =>
+  t.entries.find((e) => e.pilot_id === pilotId)?.pilot.username ?? 'Pilote';
