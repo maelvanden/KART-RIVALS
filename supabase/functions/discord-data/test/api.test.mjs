@@ -140,3 +140,21 @@ test('association RPCs require bot authentication and receive identities only in
  }
  assert.equal((await call('action=link&discord_id=111111111111111111&code=secret')).status,400);
 });
+test('watch endpoint requires a linked public profile and filters the selected track',async()=>{
+ const request=body=>handler(new Request('https://api.example',{method:'POST',headers:{Authorization:'Bearer bot-test'},body:JSON.stringify(body)}));
+ let queries=[];global.fetch=async(url,init)=>{queries.push(String(url));const path=new URL(url).pathname;
+  if(path.endsWith('/rpc/discord_linked_profile'))return Response.json({profile_id:id});
+  if(path.endsWith('/profiles'))return Response.json([{id,username:'Public'}]);
+  assert.equal(new URL(url).searchParams.get('track_id'),'eq.'+track);assert.deepEqual(JSON.parse(init.body),{p_profile_id:id});return Response.json([{track_id:track,track_name:'Inwall',lap_ms:34455,position:2}]);
+ };
+ const result=await request({action:'watch',discord_id:'111111111111111111',track});assert.equal(result.headers.get('Cache-Control'),'no-store');assert.equal((await result.json()).record.position,2);assert.equal(queries.length,3);
+ queries=[];global.fetch=async(url)=>{queries.push(String(url));return Response.json({});};assert.deepEqual(await(await request({action:'watch',discord_id:'111111111111111111',track})).json(),{unavailable:true});assert.equal(queries.length,1);
+ queries=[];assert.equal((await request({action:'watch',discord_id:'111111111111111111',track:'invalid'})).status,400);assert.equal(queries.length,0);
+ global.fetch=async(url)=>new URL(url).pathname.endsWith('/rpc/discord_linked_profile')?Response.json({profile_id:id}):Response.json([]);
+ assert.deepEqual(await(await request({action:'watch',discord_id:'111111111111111111',track})).json(),{unavailable:true});
+});
+test('challenge API validates the interval before calling the service-only projection',async()=>{
+ let queries=0;global.fetch=async(url,init)=>{queries++;assert.ok(String(url).includes('rpc/discord_challenge_laps'));assert.deepEqual(JSON.parse(init.body),{p_track_id:track,p_start:'2026-12-04T10:00:00.000Z',p_end:'2026-12-11T10:00:00.000Z'});return Response.json([{position:1,username:'Pilot',lap_ms:34455}]);};
+ const query='action=defi&track='+track+'&start=2026-12-04T10:00:00Z&end=2026-12-11T10:00:00Z';assert.equal((await(await call(query)).json()).laps[0].lap_ms,34455);assert.equal(queries,1);
+ for(const q of ['action=defi&track='+track,'action=defi&track='+track+'&start=2026-12-04&end=2026-12-01','action=defi&track='+track+'&start=2026-12-04&end=2027-12-11'])assert.equal((await call(q)).status,400);assert.equal(queries,1);
+});

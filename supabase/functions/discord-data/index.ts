@@ -56,9 +56,18 @@ Deno.serve(async (request) => {
     if (request.method === 'POST') {
       const raw = await request.text();
       if (raw.length > 2048) return new Response(null, { status: 413 });
-      let input: { action?: string; discord_id?: string; code?: string };
+      let input: { action?: string; discord_id?: string; code?: string; track?: string };
       try { input = JSON.parse(raw); } catch { return new Response(null, { status: 400 }); }
       if (!input || typeof input.discord_id !== 'string' || !/^\d{17,20}$/.test(input.discord_id)) return new Response(null, { status: 400 });
+      if (input.action === 'watch') {
+        if (!uuid.test(input.track ?? '')) return new Response(null, { status: 400 });
+        const linked = await query<{ profile_id?: string }>('rpc/discord_linked_profile', undefined, { p_discord_id: input.discord_id });
+        if (!linked?.profile_id) return Response.json({ unavailable: true }, { headers: { 'Cache-Control': 'no-store' } });
+        const profile = await pilot(linked.profile_id);
+        if (!profile) return Response.json({ unavailable: true }, { headers: { 'Cache-Control': 'no-store' } });
+        const record = (await personalRecords(profile.id, input.track))[0] ?? null;
+        return Response.json({ profile_id: profile.id, record }, { headers: { 'Cache-Control': 'no-store' } });
+      }
       const actions: Record<string, string> = { link: 'redeem_discord_link', unlink: 'unlink_discord_account', linked: 'discord_linked_profile' };
       if (!Object.hasOwn(actions, input.action ?? '')) return new Response(null, { status: 400 });
       if (input.action === 'link' && (typeof input.code !== 'string' || input.code.length > 80)) return new Response(null, { status: 400 });
@@ -69,6 +78,12 @@ Deno.serve(async (request) => {
       return Response.json(result, { headers: { 'Cache-Control': 'no-store' } });
     }
     const action = params.get('action');
+    if (action === 'defi') {
+      const start = params.get('start') ?? '', end = params.get('end') ?? '';
+      const from = Date.parse(start), to = Date.parse(end);
+      if (!uuid.test(trackId ?? '') || !Number.isFinite(from) || !Number.isFinite(to) || to <= from || to - from > 31 * 86400000) return new Response(null, { status: 400 });
+      return Response.json({ laps: await query('rpc/discord_challenge_laps', undefined, { p_track_id: trackId, p_start: new Date(from).toISOString(), p_end: new Date(to).toISOString() }) });
+    }
     if (action === 'mesrecords' || action === 'circuits') {
       const page = Number(params.get('page') ?? '1');
       if (!Number.isInteger(page) || page < 1 || page > 10000) return new Response(null, { status: 400 });
