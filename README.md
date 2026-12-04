@@ -61,7 +61,7 @@ d'attente pour les pilotes, les admins appli passent) et la version minimale (é
 
 Garage virtuel + boutique (migration `…_user_gear.sql`, écran `src/app/shop.tsx`) :
 
-- **Points** : 200 à l'inscription, puis gagnés en roulant — défi ou course validé +20 (+30 de plus en cas de victoire),
+- **Points** : 200 à l'inscription, puis gagnés en roulant — défi ou course validé +20 (+30 de plus pour le vainqueur du défi ou le 1er de la course, jamais sur une égalité ; migration `…_victory_bonus_winner_only.sql`),
   Time Attack validé +30. Solde `profiles.points`, journal `point_transactions` (alimentés uniquement par des triggers).
 - **Catalogue** `gear_items` : 5 slots (casque, combinaison, gants, bottines, protège-côtes), raretés Location / Commun /
   Rare / Épique / Légendaire. Les objets s'achètent en points ou se **gagnent** en atteignant un rang (Argent, Or…).

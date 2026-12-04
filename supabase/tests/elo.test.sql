@@ -1,7 +1,7 @@
 -- Moteur ELO des défis : submit_match_result → confirm_match (et dispute_match).
 begin;
 set search_path = public, extensions, tests;
-select plan(37);
+select plan(41);
 
 create temp table ids as
 select tests.create_track() as track,
@@ -80,6 +80,11 @@ select lives_ok(format('select confirm_match(%L)', (select id from m3)), 'égali
 select is((select elo from profiles where id = (select mid from ids)), 1194, 'égalité : le favori perd 6 points');
 select is((select elo from profiles where id = (select lea from ids)), 1010, 'égalité : l’outsider gagne 10 points');
 select is((select draws from profiles where id = (select mid from ids)), 1, 'égalité comptée');
+select results_eq(
+  format('select h.delta > 0, t.amount from elo_history h join point_transactions t on t.elo_history_id = h.id
+           where h.match_id = %L order by h.delta', (select id from m3)),
+  $$values (false, 20), (true, 20)$$,
+  'égalité : 20 points chacun, pas de bonus de victoire même pour celui qui gagne de l’ELO');
 
 -- ===== 4. Haut niveau (K 16) =====
 create temp table c4 as select tests.accepted_challenge(ace, pro, track) as id from ids;
@@ -117,6 +122,23 @@ select tests.login((select e1849 from ids));
 select lives_ok(format('select confirm_match(%L)', (select id from m7)), 'confirmation');
 select is(array[(select elo from profiles where id = (select e1850 from ids)), (select elo from profiles where id = (select e1849 from ids))],
           array[1842, 1861], 'à 1850 : K 16 (−8) ; à 1849 : K 24 (+12)');
+
+-- ===== 7. Course à plusieurs : bonus de victoire à la 1re place seulement =====
+create temp table r1 as select gen_random_uuid() as id;
+insert into races (id, organizer_id, track_id, status) select (select id from r1), max, track, 'awaiting_confirmation' from ids;
+insert into race_entries (race_id, pilot_id, status, position)
+select (select id from r1), p, 'accepted', pos
+  from ids, lateral (values (max, 1), (ace, 2), (outsider, 3)) v(p, pos);
+-- ELO en hausse pour les trois : seul le premier touche le bonus.
+insert into elo_history (race_id, profile_id, elo_before, elo_after, k_factor)
+select (select id from r1), p, 1000, 1010, 40 from ids, lateral (values (max), (ace), (outsider)) v(p);
+select is((select amount from point_transactions t join elo_history h on h.id = t.elo_history_id
+            where h.race_id = (select id from r1) and h.profile_id = (select max from ids)), 50, 'course : le premier touche 20 + 30');
+select is((select amount from point_transactions t join elo_history h on h.id = t.elo_history_id
+            where h.race_id = (select id from r1) and h.profile_id = (select ace from ids)), 20, 'course : 2e, 20 points');
+select is((select amount from point_transactions t join elo_history h on h.id = t.elo_history_id
+            where h.race_id = (select id from r1) and h.profile_id = (select outsider from ids)), 20,
+          'course : 3e avec ELO en hausse, toujours 20 points');
 
 select * from finish();
 rollback;
