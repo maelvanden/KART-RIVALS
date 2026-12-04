@@ -9,6 +9,19 @@ sur des circuits locaux, valider les résultats à deux et grimper au classement
 - Supabase : Auth, PostgreSQL + PostGIS, Realtime, Edge Functions
 - TanStack Query, React Hook Form, Zod
 
+## Tests
+
+- `npm test` : tests unitaires (lanceur intégré de Node 22, sans dépendance) — import des résultats PRL
+  (`src/features/prl/results-utils.test.mjs`), lecture des tickets Time Attack et règles d'horaire
+  (`supabase/functions/_shared/test/ticket.test.mjs`), API Discord. Lancés par la CI « Vérifier l'application ».
+- `npm run test:db` : tests SQL pgTAP (`supabase/tests/*.test.sql`) — moteur ELO (`confirm_match`, facteurs K, égalités,
+  contestation, points), validation des tickets (`record_time_attack_ticket` : règle d'or, échéance, ticket ou photo déjà
+  utilisés, abandon et vérification manuelle), défis des kartings. `scripts/db-test/run.sh` crée une base vide, imite ce que
+  Supabase installe (rôles, `auth.uid()`, storage, realtime, pg_net : `scripts/db-test/supabase-stubs.sql`), rejoue toutes
+  les migrations puis lance les tests, chacun dans une transaction annulée. Il faut un Postgres 16 local avec PostGIS,
+  pgTAP et pg_cron (`shared_preload_libraries = 'pg_cron'`, `cron.database_name = 'kart_rivals_test'`). La CI « Tester la
+  base » fait tout cela à chaque pull request qui touche aux migrations ou aux tests.
+
 ## Base de données
 
 Migrations dans [`supabase/migrations`](./supabase/migrations) :

@@ -1,0 +1,36 @@
+# Tests SQL (pgTAP) : rejoue toutes les migrations sur un Postgres vide puis lance supabase/tests/*.test.sql
+# (moteur ELO, validation des tickets Time Attack, défis des kartings…). Rien n'est envoyé au projet Supabase.
+name: Tester la base
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'scripts/db-test/**'
+      - '.github/workflows/check-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pgtap:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Postgres 16, PostGIS, pg_cron et pgTAP
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-16 postgresql-16-postgis-3 postgresql-16-pgtap postgresql-16-cron
+          echo "shared_preload_libraries = 'pg_cron'" | sudo tee -a /etc/postgresql/16/main/postgresql.conf
+          echo "cron.database_name = 'kart_rivals_test'" | sudo tee -a /etc/postgresql/16/main/postgresql.conf
+          sudo pg_ctlcluster 16 main restart || sudo pg_ctlcluster 16 main start
+          sudo -u postgres psql -qc "create role $USER superuser login"
+
+      - name: Migrations et tests
+        run: scripts/db-test/run.sh
+        env:
+          PGHOST: /var/run/postgresql
+          PGDATABASE: postgres
