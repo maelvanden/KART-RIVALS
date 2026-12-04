@@ -25,7 +25,7 @@ import {
   useUpdateTrackPage,
   type TrackPageInput,
 } from '@/features/admin/api';
-import { useAdminTracks, useMergeTracks, useSetTrackHidden } from '@/features/admin/panel';
+import { useAdminTracks, useMergeTracks, useSetTrackHidden } from '@/features/admin/panel/tracks';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useSearchPilots } from '@/features/nearby/api';
 import { SectionTitle } from '@/features/social/components/section-title';

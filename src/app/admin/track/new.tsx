@@ -11,7 +11,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { EmptyState } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { normalizeUrl, useAdminRoles } from '@/features/admin/api';
-import { useCreateTrack } from '@/features/admin/panel';
+import { useCreateTrack } from '@/features/admin/panel/tracks';
 import { SectionTitle } from '@/features/social/components/section-title';
 import { DEPARTMENT_NAMES, parseCoordinates } from '@/lib/regions';
 import { colors, spacing } from '@/theme';

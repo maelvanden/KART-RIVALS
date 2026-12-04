@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
-import { actionLabel, demoActionLog, type AdminAction } from '@/features/admin/panel';
+import { actionLabel, demoActionLog, type AdminAction } from '@/features/admin/panel/actions';
 import { socialError } from '@/features/social/errors';
 import { toCsv } from '@/lib/csv';
 import { demoProfile, isDemoMode } from '@/lib/demo';

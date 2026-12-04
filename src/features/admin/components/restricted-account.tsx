@@ -7,7 +7,7 @@ import { Icon, icons } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { MAX_APPEAL, MIN_APPEAL, useMyAppeal, useSubmitAppeal } from '@/features/admin/appeals';
-import type { AccountStatus } from '@/features/admin/panel';
+import type { AccountStatus } from '@/features/admin/panel/pilots';
 import { CONTACT_EMAIL, emailTeam } from '@/lib/legal';
 import { colors, spacing } from '@/theme';
 

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import { bubbleSize, type ActivityMapProps } from '@/features/admin/components/activity-map.types';
-import { isShortage } from '@/features/admin/panel';
+import { isShortage } from '@/features/admin/panel/insights';
 import { colors, radius } from '@/theme';
 
 // Cadre de la France métropolitaine.

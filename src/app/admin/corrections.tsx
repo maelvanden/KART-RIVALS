@@ -9,7 +9,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { useAdminRoles } from '@/features/admin/api';
-import { useResolveTrackCorrection, useSetTrackHidden, useTrackCorrections, type TrackCorrection } from '@/features/admin/panel';
+import { useResolveTrackCorrection, useSetTrackHidden, useTrackCorrections, type TrackCorrection } from '@/features/admin/panel/tracks';
 import { CORRECTION_KINDS } from '@/features/tracks/corrections';
 import { confirmAction } from '@/lib/confirm';
 import { formatMessageTime } from '@/lib/format';

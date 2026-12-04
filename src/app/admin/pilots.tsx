@@ -10,7 +10,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { isStaff, useAdminRoles } from '@/features/admin/api';
-import { useAdminPilots, type AdminPilotRow, type PilotFilter } from '@/features/admin/panel';
+import { useAdminPilots, type AdminPilotRow, type PilotFilter } from '@/features/admin/panel/pilots';
 import { colors, radius, rankMeta, spacing } from '@/theme';
 
 const FILTERS: { value: PilotFilter; label: string }[] = [

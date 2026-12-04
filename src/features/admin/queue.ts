@@ -2,7 +2,8 @@ import type { Href } from 'expo-router';
 
 import { useAdminReports, useAdminTrackRequests, type TrackAdminRequest } from '@/features/admin/api';
 import { useAdminAppeals } from '@/features/admin/appeals';
-import { useAdminDisputes, useAdminTimeAttacks, useTrackCorrections } from '@/features/admin/panel';
+import { useAdminDisputes, useAdminTimeAttacks } from '@/features/admin/panel/results';
+import { useTrackCorrections } from '@/features/admin/panel/tracks';
 import { useAdminTournaments } from '@/features/admin/tournaments';
 import { useSupportInbox } from '@/features/social/radio';
 import { REPORT_REASONS } from '@/features/social/safety';

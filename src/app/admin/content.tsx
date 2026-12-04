@@ -11,7 +11,7 @@ import { Screen } from '@/components/ui/screen';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { isStaff, trackPhotoUrl, useAdminRoles } from '@/features/admin/api';
-import { useAdminContent, useSetContentHidden, type AdminContent, type ContentFilter } from '@/features/admin/panel';
+import { useAdminContent, useSetContentHidden, type AdminContent, type ContentFilter } from '@/features/admin/panel/content';
 import { mediaUrl } from '@/features/feed/api';
 import { RatingStars } from '@/features/tracks/components/rating-stars';
 import { formatLapTime, formatMessageTime } from '@/lib/format';

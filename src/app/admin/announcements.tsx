@@ -11,14 +11,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { useAdminRoles } from '@/features/admin/api';
 import { AnnouncementCard } from '@/features/admin/components/announcement-banner';
-import {
-  useAdminAnnouncements,
-  useAnnouncementAudience,
-  useArchiveAnnouncement,
-  usePublishAnnouncement,
-  useTrackAudience,
-  type Announcement,
-} from '@/features/admin/panel';
+import { useAdminAnnouncements, useAnnouncementAudience, useArchiveAnnouncement, usePublishAnnouncement, useTrackAudience, type Announcement } from '@/features/admin/panel/announcements';
 import { SectionTitle } from '@/features/social/components/section-title';
 import { useTracksMap } from '@/features/tracks/api';
 import { confirmAction } from '@/lib/confirm';

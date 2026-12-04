@@ -21,7 +21,7 @@ import { Text } from '@/components/ui/text';
 import { RestrictedAccount } from '@/features/admin/components/restricted-account';
 import { WarningScreen } from '@/features/admin/components/warning-screen';
 import { useAdminRoles } from '@/features/admin/api';
-import { useAccountStatus, useAcknowledgeWarning, useMyPendingWarning } from '@/features/admin/panel';
+import { useAccountStatus, useAcknowledgeWarning, useMyPendingWarning } from '@/features/admin/panel/pilots';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
 import { useRegisterDevice } from '@/features/auth/device';
 import { useChallengesRealtime } from '@/features/challenges/realtime';

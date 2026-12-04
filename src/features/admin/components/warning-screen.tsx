@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Icon, icons } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import type { PendingWarning } from '@/features/admin/panel';
+import type { PendingWarning } from '@/features/admin/panel/pilots';
 import { colors, radius, spacing } from '@/theme';
 
 const ordinal = (n: number) => (n === 1 ? '1er' : `${n}e`);

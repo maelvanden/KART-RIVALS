@@ -10,15 +10,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { useAdminRoles } from '@/features/admin/api';
 import { ActivityMap } from '@/features/admin/components/activity-map';
-import {
-  isShortage,
-  useActivityMap,
-  useAdminStats,
-  useRetention,
-  type ActivityDept,
-  type AdminStats,
-  type Retention,
-} from '@/features/admin/panel';
+import { isShortage, useActivityMap, useAdminStats, useRetention, type ActivityDept, type AdminStats, type Retention } from '@/features/admin/panel/insights';
 import { SectionTitle } from '@/features/social/components/section-title';
 import { shareCsv, toCsv } from '@/lib/csv';
 import { DEPARTMENT_NAMES, REGIONS, regionOfDepartment } from '@/lib/regions';

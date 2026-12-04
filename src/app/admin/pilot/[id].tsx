@@ -16,22 +16,8 @@ import { ActionLine } from '@/features/admin/components/action-line';
 import { ReportContext } from '@/features/admin/components/report-context';
 import { useLinkedAccounts, type LinkedAccount } from '@/features/admin/linked';
 import { useReportedMessages } from '@/features/admin/messages';
-import {
-  useAddPilotNote,
-  useAdminPilot,
-  useAdminPilotResults,
-  useCancelResult,
-  useDeletePilotNote,
-  useModeratePilot,
-  usePilotNotes,
-  useResetPilotProfile,
-  useReviewTimeAttack,
-  useSetElo,
-  useWarnPilot,
-  type AdminPilotDetail,
-  type ModerationAction,
-  type ResetWhat,
-} from '@/features/admin/panel';
+import { useAddPilotNote, useAdminPilot, useDeletePilotNote, useModeratePilot, usePilotNotes, useResetPilotProfile, useSetElo, useWarnPilot, type AdminPilotDetail, type ModerationAction, type ResetWhat } from '@/features/admin/panel/pilots';
+import { useAdminPilotResults, useCancelResult, useReviewTimeAttack } from '@/features/admin/panel/results';
 import { SectionTitle } from '@/features/social/components/section-title';
 import { REPORT_REASONS } from '@/features/social/safety';
 import { confirmAction } from '@/lib/confirm';

@@ -1,4 +1,4 @@
-import type { ActivityDept } from '@/features/admin/panel';
+import type { ActivityDept } from '@/features/admin/panel/insights';
 
 export type ActivityMapProps = {
   depts: ActivityDept[];

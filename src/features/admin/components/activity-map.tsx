@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { bubbleSize, type ActivityMapProps } from '@/features/admin/components/activity-map.types';
-import { isShortage } from '@/features/admin/panel';
+import { isShortage } from '@/features/admin/panel/insights';
 import { colors, radius } from '@/theme';
 
 const FRANCE = { latitude: 46.6, longitude: 2.4, latitudeDelta: 11, longitudeDelta: 11 };

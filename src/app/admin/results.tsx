@@ -12,19 +12,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { useAdminRoles } from '@/features/admin/api';
-import {
-  useAdminDisputes,
-  useAdminTimeAttacks,
-  useDecideTimeAttackReview,
-  useResolveMatch,
-  useResolveRace,
-  useReviewTimeAttack,
-  useTicketUrl,
-  type MatchDispute,
-  type RaceDispute,
-  type TimeAttackFilter,
-  type TimeAttackReview,
-} from '@/features/admin/panel';
+import { useAdminDisputes, useAdminTimeAttacks, useDecideTimeAttackReview, useResolveMatch, useResolveRace, useReviewTimeAttack, useTicketUrl, type MatchDispute, type RaceDispute, type TimeAttackFilter, type TimeAttackReview } from '@/features/admin/panel/results';
 import { describeTicketRejection } from '@/features/time-attack/errors';
 import { confirmAction } from '@/lib/confirm';
 import { formatLapTime, formatMessageTime, parseLapTime } from '@/lib/format';

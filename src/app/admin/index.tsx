@@ -22,13 +22,10 @@ import {
 } from '@/features/admin/api';
 import { ActionLine } from '@/features/admin/components/action-line';
 import { QueueRow } from '@/features/admin/components/queue-row';
-import {
-  useAdminDisputes,
-  useAdminRecentActions,
-  useAdminStats,
-  useAdminTimeAttacks,
-  useTrackCorrections,
-} from '@/features/admin/panel';
+import { useAdminRecentActions } from '@/features/admin/panel/actions';
+import { useAdminStats } from '@/features/admin/panel/insights';
+import { useAdminDisputes, useAdminTimeAttacks } from '@/features/admin/panel/results';
+import { useTrackCorrections } from '@/features/admin/panel/tracks';
 import { useSetTeamAlerts, useTeamAlerts } from '@/features/admin/alerts';
 import { useAdminAppeals } from '@/features/admin/appeals';
 import { useAdminQueue } from '@/features/admin/queue';

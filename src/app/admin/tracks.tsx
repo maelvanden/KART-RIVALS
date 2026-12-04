@@ -10,7 +10,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { useAdminRoles } from '@/features/admin/api';
-import { useAdminTracks, type AdminTrackRow } from '@/features/admin/panel';
+import { useAdminTracks, type AdminTrackRow } from '@/features/admin/panel/tracks';
 import { normalize } from '@/lib/regions';
 import { colors, radius, spacing } from '@/theme';
 

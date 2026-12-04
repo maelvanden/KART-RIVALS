@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import { actionLabel, type AdminAction } from '@/features/admin/panel';
+import { actionLabel, type AdminAction } from '@/features/admin/panel/actions';
 import { formatMessageTime } from '@/lib/format';
 import { colors } from '@/theme';
 

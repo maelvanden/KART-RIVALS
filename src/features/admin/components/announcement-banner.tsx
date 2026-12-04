@@ -4,7 +4,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, icons } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { useLiveAnnouncement, type Announcement } from '@/features/admin/panel';
+import { useLiveAnnouncement, type Announcement } from '@/features/admin/panel/announcements';
 import { colors, radius, spacing } from '@/theme';
 
 const DISMISSED_KEY = 'kr.announcements.dismissed';

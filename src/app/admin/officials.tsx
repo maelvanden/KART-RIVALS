@@ -9,7 +9,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { useAdminRoles } from '@/features/admin/api';
-import { useOfficialTracks, type OfficialTrack } from '@/features/admin/panel';
+import { useOfficialTracks, type OfficialTrack } from '@/features/admin/panel/tracks';
 import { colors, radius, spacing } from '@/theme';
 
 const DAY = 86_400_000;
