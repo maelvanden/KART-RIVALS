@@ -9,6 +9,20 @@ sur des circuits locaux, valider les résultats à deux et grimper au classement
 - Supabase : Auth, PostgreSQL + PostGIS, Realtime, Edge Functions
 - TanStack Query, React Hook Form, Zod
 
+## Tests et CI
+
+```bash
+npm run lint && npm run typecheck && npm test
+```
+
+`npm test` rejoue les **vraies migrations** de `supabase/migrations` dans PGlite (Postgres en WebAssembly, sans Docker
+ni compte Supabase) ; PostGIS, pg_cron, `auth` et `storage` y sont remplacés par des bouchons
+(`supabase/tests/helpers/db.mjs`). Couverture : moteur ELO (`elo.test.mjs`), points et boutique (`points.test.mjs`),
+missions de la semaine (`missions.test.mjs`), Time Attack (`time-attack.test.mjs`) et commandes Discord
+(`supabase/functions/discord-data/test/`). Un test s'écrit avec `createDb()` : `t.pilot()`, `t.track()`,
+`t.playMatch()`, `t.as(pilote)` pour se faire passer pour `auth.uid()`. Le workflow `.github/workflows/ci.yml` lance lint,
+types et tests sur chaque pull request et chaque push sur `main`.
+
 ## Base de données
 
 Migrations dans [`supabase/migrations`](./supabase/migrations) :
