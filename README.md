@@ -19,7 +19,9 @@ npm run lint && npm run typecheck && npm test
 ni compte Supabase) ; PostGIS, pg_cron, `auth` et `storage` y sont remplacés par des bouchons
 (`supabase/tests/helpers/db.mjs`). Couverture : moteur ELO (`elo.test.mjs`), points et boutique (`points.test.mjs`),
 missions de la semaine (`missions.test.mjs`), Time Attack (`time-attack.test.mjs`), courses multi-pilotes
-(`races.test.mjs`), arbitrage admin (`admin-results.test.mjs`), tournois (`tournaments.test.mjs`) et commandes Discord
+(`races.test.mjs`), arbitrage admin (`admin-results.test.mjs`), tournois (`tournaments.test.mjs`), écuries et coéquipiers
+(`teams.test.mjs`), sessions ouvertes (`open-sessions.test.mjs`), modération : blocages, signalements, sanctions,
+avertissements et recours (`moderation.test.mjs`), et commandes Discord
 (`supabase/functions/discord-data/test/`). Un test s'écrit avec `createDb()` : `t.pilot()`, `t.track()`,
 `t.playMatch()`, `t.as(pilote)` pour se faire passer pour `auth.uid()`. Le workflow `.github/workflows/ci.yml` lance lint,
 types et tests sur chaque pull request et chaque push sur `main`.
