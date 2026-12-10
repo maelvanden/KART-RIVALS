@@ -180,7 +180,7 @@ test('Radio : un seul message est notifié tant que la conversation n’est pas 
   await t.as(b.id);
   await t.db.query('select * from respond_friend_request($1, true)', [req.id]);
   const conv = (await one('select get_direct_conversation($1) as id', [a.id])).id;
-  await t.db.query('update conversation_members set last_read_at = now() where conversation_id = $1', [conv]);
+  await t.db.query("update conversation_members set last_read_at = now() - interval '1 minute' where conversation_id = $1", [conv]);
   await t.clearPushes();
   await t.as(a.id);
   await t.db.query("insert into messages (conversation_id, sender_id, body) values ($1, $2, 'premier')", [conv, a.id]);
