@@ -284,3 +284,33 @@ test('un recours déposé contre une ancienne sanction ne lève pas la nouvelle'
   await assert.rejects(t.db.query("select admin_resolve_appeal($1, 'lift')", [id]), /older sanction/);
   assert.equal((await one('select is_restricted($1) as r', [p])).r, true);
 });
+
+// ---------- Contact avec l'équipe ----------
+test('suspendu ou banni, un pilote peut encore écrire à l’équipe (conversation support) pour contester', async () => {
+  const p = await newPilot('sn_sup_ok');
+  await t.as(p);
+  const conv = (await one('select get_support_conversation() as id')).id;
+  await t.db.query("insert into messages (conversation_id, sender_id, body) values ($1, $2, 'Bonjour')", [conv, p]);
+  await t.as(admin);
+  await t.db.query("select admin_moderate_pilot($1, 'ban', null, 'test')", [p]);
+  await t.as(p);
+  assert.equal((await one('select is_restricted($1) as r', [p])).r, true);
+  await t.db.query("insert into messages (conversation_id, sender_id, body) values ($1, $2, 'Je conteste mon bannissement')", [conv, p]);
+  assert.equal((await one('select count(*)::int as n from messages where conversation_id = $1', [conv])).n, 2);
+  // … mais pas dans une conversation ordinaire.
+  const { conv: other } = await chatWith(await newPilot('sn_sup_oth'), []);
+  await t.as(p);
+  await assert.rejects(t.db.query("insert into messages (conversation_id, sender_id, body) values ($1, $2, 'x')", [other, p]), /Account suspended/);
+});
+
+test('la conversation support est unique par pilote et lisible par les admins', async () => {
+  const p = await newPilot('sn_sup_one');
+  await t.as(p);
+  const first = (await one('select get_support_conversation() as id')).id;
+  assert.equal((await one('select get_support_conversation() as id')).id, first);
+  await t.as(admin);
+  assert.equal((await one('select is_conversation_member($1) as r', [first])).r, true);
+  const stranger = await newPilot('sn_sup_str');
+  await t.as(stranger);
+  assert.equal((await one('select is_conversation_member($1) as r', [first])).r, false);
+});

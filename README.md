@@ -21,7 +21,8 @@ ni compte Supabase) ; PostGIS, pg_cron, `auth` et `storage` y sont remplacés pa
 missions de la semaine (`missions.test.mjs`), Time Attack (`time-attack.test.mjs`), courses multi-pilotes
 (`races.test.mjs`), arbitrage admin (`admin-results.test.mjs`), tournois (`tournaments.test.mjs`), écuries et coéquipiers
 (`teams.test.mjs`), sessions ouvertes (`open-sessions.test.mjs`), modération : blocages, signalements, sanctions,
-avertissements et recours (`moderation.test.mjs`), et commandes Discord
+avertissements et recours, contact avec l'équipe (`moderation.test.mjs`), fil d'actualité (`feed.test.mjs`), avis et réponses des
+exploitants (`reviews.test.mjs`), statistiques de fiche (`track-stats.test.mjs`) et commandes Discord
 (`supabase/functions/discord-data/test/`). Un test s'écrit avec `createDb()` : `t.pilot()`, `t.track()`,
 `t.playMatch()`, `t.as(pilote)` pour se faire passer pour `auth.uid()`. Le workflow `.github/workflows/ci.yml` lance lint,
 types et tests sur chaque pull request et chaque push sur `main`.
