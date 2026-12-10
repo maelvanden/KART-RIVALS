@@ -22,6 +22,9 @@ create function extensions.st_x(a text) returns float8 language sql immutable as
 create function extensions.st_y(a text) returns float8 language sql immutable as $$ select split_part(a, ',', 2)::float8 $$;
 create function extensions.geo_dist(a text, b text) returns float8 language sql immutable as $$ select 0::float8 $$;
 create operator public.<-> (leftarg = text, rightarg = text, function = extensions.geo_dist);
+create table net._calls(id bigserial primary key, url text, body jsonb, headers jsonb);
+create function net.http_post(url text, body jsonb default null, params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000)
+  returns bigint language plpgsql as $$ declare v bigint; begin insert into net._calls (url, body, headers) values (url, body, headers) returning id into v; return v; end $$;
 create function cron.schedule(a text, b text, c text) returns bigint language sql as $$ select 1::bigint $$;
 create function cron.schedule(a text, b text) returns bigint language sql as $$ select 1::bigint $$;
 create function cron.unschedule(a text) returns boolean language sql as $$ select true $$;
@@ -88,6 +91,17 @@ export async function createDb() {
       const { rows } = await db.query('select coalesce(sum(amount), 0)::int as sum from point_transactions where profile_id = $1', [uid]);
       return rows[0].sum;
     },
+    /** Enregistre un appareil pour ce pilote : il peut alors recevoir des notifications push. */
+    async device(uid, platform = 'ios') {
+      await db.query('insert into push_tokens (token, profile_id, platform) values ($1, $2, $3)', [`ExponentPushToken[${uid}]`, uid, platform]);
+      return `ExponentPushToken[${uid}]`;
+    },
+    /** Notifications envoyées au service d'Expo depuis le dernier vidage : [{ to, title, body, url }]. */
+    async pushes() {
+      const { rows } = await db.query('select body from net._calls order by id');
+      return rows.flatMap((r) => r.body).map((m) => ({ to: m.to, title: m.title, body: m.body, url: m.data?.url }));
+    },
+    async clearPushes() { await db.query('delete from net._calls'); },
     /** Défi accepté entre deux pilotes, prêt pour la saisie du résultat. */
     async acceptedChallenge(a, b, trackId, format = 'position') {
       const cid = id('c');
