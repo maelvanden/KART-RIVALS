@@ -1,0 +1,31 @@
+# Monte une base Supabase locale (Docker), y applique toutes les migrations depuis zéro, puis lance les tests pgTAP
+# de supabase/tests (moteur ELO, points, Time Attack…). Tourne sur chaque pull request qui touche supabase/, et avant
+# chaque déploiement (appelé par supabase-deploy.yml) : une migration cassée ou un calcul faux n'atteint pas la prod.
+name: Vérifier la base
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/check-database.yml'
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Seuls Postgres et ses extensions servent aux tests : on ne démarre pas le reste de la pile.
+      - name: Démarrer la base locale et appliquer les migrations
+        run: npx supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgrest,kong,gotrue,postgres-meta
+      - name: Tests pgTAP
+        run: npx supabase test db

@@ -5,7 +5,7 @@ sur des circuits locaux, valider les résultats à deux et grimper au classement
 
 ## Stack
 
-- Expo (SDK 57) + Expo Router + TypeScript
+- Expo (SDK 58) + Expo Router + TypeScript
 - Supabase : Auth, PostgreSQL + PostGIS, Realtime, Edge Functions
 - TanStack Query, React Hook Form, Zod
 
@@ -48,7 +48,7 @@ d'attente pour les pilotes, les admins appli passent) et la version minimale (é
 
 Garage virtuel + boutique (migration `…_user_gear.sql`, écran `src/app/shop.tsx`) :
 
-- **Points** : 200 à l'inscription, puis gagnés en roulant — défi ou course validé +20 (+30 de plus en cas de victoire),
+- **Points** : 200 à l'inscription, puis gagnés en roulant — défi ou course validé +20 (+30 de plus pour le vainqueur du défi ou la 1re place de la course ; pas de bonus sur une égalité),
   Time Attack validé +30. Solde `profiles.points`, journal `point_transactions` (alimentés uniquement par des triggers).
 - **Catalogue** `gear_items` : 5 slots (casque, combinaison, gants, bottines, protège-côtes), raretés Location / Commun /
   Rare / Épique / Légendaire. Les objets s'achètent en points ou se **gagnent** en atteignant un rang (Argent, Or…).
@@ -232,6 +232,30 @@ EXPO_PUBLIC_DEMO_MODE=true npx expo start
 # démo qui commence par la création de licence :
 EXPO_PUBLIC_DEMO_MODE=true EXPO_PUBLIC_DEMO_ONBOARDING=true npx expo start
 ```
+
+## Tests
+
+```bash
+npm test                          # tests unitaires (Jest) : src/__tests__
+npx supabase start                # base locale (Docker) avec toutes les migrations
+npx supabase test db              # tests SQL (pgTAP) : supabase/tests/database
+```
+
+- **Unitaires** (`src/__tests__`) : logique sans écran — étapes des défis et courses, tableau de tournoi, conditions
+  d'entrée, progression des chronos, formats de temps, version minimale, cache hors ligne.
+- **Base** (`supabase/tests/database`) : moteur ELO (facteur K, égalité, contestation puis ressaisie), droits du client
+  (ELO et points intouchables), points gagnés, abandon du Time Attack, remontée des plantages.
+- **GitHub Actions** : « Vérifier l'application » (lint, types, Jest) sur chaque pull request ; « Vérifier la base »
+  (migrations depuis zéro + pgTAP) sur chaque pull request qui touche `supabase/` et avant chaque déploiement Supabase.
+
+## Fiabilité
+
+- **Hors ligne** : les données chargées sont gardées 24 h sur le téléphone (`src/lib/query-client.ts`) et affichées
+  tout de suite au lancement. Sans réseau, une pastille « Hors ligne » s'affiche, les envois (ticket Time Attack compris)
+  attendent le retour du réseau et repartent seuls tant que l'appli reste ouverte. Le cache est effacé à la déconnexion.
+- **Plantages** : un écran qui plante affiche « Réessayer » au lieu de fermer l'appli ; les plantages et exceptions non
+  rattrapées sont envoyés à la base (`report_client_error`, migration `…_client_errors.sql`, 30 par compte et par heure,
+  gardés 30 jours) et regroupés dans Administration > Plantages de l'appli. Rien n'est envoyé en développement ni en démo.
 
 ## Design system
 
