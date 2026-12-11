@@ -5,6 +5,7 @@ import { demoChallenges, demoEloHistory, demoNearby, demoProfile, demoTracks, is
 import { supabase } from '@/lib/supabase';
 import { isExpired } from '@/features/challenges/state';
 import { socialError } from '@/features/social/errors';
+import { track } from '@/lib/analytics';
 import { tournamentError } from '@/features/tournaments/errors';
 import type { Challenge, Match, RaceFormat } from '@/types/models';
 
@@ -103,7 +104,10 @@ export function useCreateChallenge() {
       if (error) throw error.message.includes('row-level security') ? socialError(error) : error;
       return data.id;
     },
-    onSuccess: invalidate,
+    onSuccess: () => {
+      if (!isDemoMode) track('challenge_created');
+      return invalidate();
+    },
   });
 }
 
@@ -115,7 +119,10 @@ export function useRespondChallenge() {
       const { error } = await supabase.rpc('respond_challenge', { p_challenge_id: id, p_accept: accept });
       if (error) throw error;
     },
-    onSuccess: invalidate,
+    onSuccess: (_data, { accept }) => {
+      if (accept && !isDemoMode) track('challenge_accepted');
+      return invalidate();
+    },
   });
 }
 
@@ -149,7 +156,10 @@ export function useSubmitResult() {
       });
       if (error) throw tournamentError(error); // Égalité refusée en tournoi.
     },
-    onSuccess: invalidate,
+    onSuccess: (_data, { result }) => {
+      if (!isDemoMode) track('result_submitted', { format: result.format });
+      return invalidate();
+    },
   });
 }
 
@@ -161,7 +171,10 @@ export function useConfirmMatch() {
       const { error } = await supabase.rpc('confirm_match', { p_match_id: matchId });
       if (error) throw error;
     },
-    onSuccess: invalidate,
+    onSuccess: () => {
+      if (!isDemoMode) track('match_confirmed');
+      return invalidate();
+    },
   });
 }
 

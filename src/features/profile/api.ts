@@ -11,6 +11,7 @@ import {
   demoTracks,
   isDemoMode,
 } from '@/lib/demo';
+import { track } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
 import { rankForElo } from '@/theme';
 import type { BadgeStats, EloPoint, HeadToHead, PilotLapRecord, PilotMatch, Profile } from '@/types/models';
@@ -99,7 +100,10 @@ export function useCreateProfile() {
       const { error } = await supabase.from('profiles').insert({ id: userId!, ...input });
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['profile', userId] }),
+    onSuccess: () => {
+      if (!isDemoMode) track('signup_completed');
+      return queryClient.invalidateQueries({ queryKey: ['profile', userId] });
+    },
   });
 }
 

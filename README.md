@@ -34,6 +34,22 @@ fuseau, échéance) : `supabase/functions/_test/harness.mjs` simule `Deno.env` e
 `t.playMatch()`, `t.as(pilote)` pour se faire passer pour `auth.uid()`. Le workflow `.github/workflows/ci.yml` lance lint,
 types et tests sur chaque pull request et chaque push sur `main`.
 
+## Suivi des erreurs et parcours des pilotes (Sentry)
+
+`src/lib/monitoring.ts` démarre Sentry au lancement. C'est **désactivé** tant que `EXPO_PUBLIC_SENTRY_DSN` est vide, en
+développement et en mode démo ; seules les builds `preview` et `production` envoient quelque chose
+(`EXPO_PUBLIC_APP_ENV` les distingue). Pas de Session Replay, pas de donnée personnelle : seul l'identifiant du compte est
+joint (`src/lib/scrub.ts`). Une build native est nécessaire (pas Expo Go).
+
+Mise en route : créer un projet Sentry, renseigner `EXPO_PUBLIC_SENTRY_DSN` dans les variables EAS, et pour des erreurs
+lisibles en production `SENTRY_AUTH_TOKEN` (visibilité *sensitive*), `SENTRY_ORG` et `SENTRY_PROJECT`.
+
+Le parcours (`src/lib/analytics.ts`) compte cinq étapes : `signup_completed` → `challenge_created` →
+`challenge_accepted` → `result_submitted` → `match_confirmed`. Chacune envoie un compteur et une ligne de journal portant
+l'identifiant du pilote ; le nombre de pilotes distincts par étape se lit dans Sentry (Explore → Logs, filtre
+`step`). Sentry n'est pas un outil d'entonnoir : pour des entonnoirs et des cohortes, il suffira de brancher un autre
+destinataire avec `setAnalyticsSink`.
+
 ## Base de données
 
 Migrations dans [`supabase/migrations`](./supabase/migrations) :
