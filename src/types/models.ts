@@ -136,6 +136,9 @@ export type HeadToHead = {
   last_played_at: string | null;
   last_outcome: 'win' | 'loss' | 'draw' | null;
   last_track: string | null;
+  /** Circuit et format du dernier duel (revanche). Absents tant que la migration 96 n'est pas appliquée. */
+  last_track_id?: string | null;
+  last_format?: RaceFormat | null;
 };
 
 /** Statistiques brutes (pilot_badge_stats) à partir desquelles les badges sont calculés. */

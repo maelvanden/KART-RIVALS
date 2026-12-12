@@ -173,6 +173,8 @@ export function useHeadToHead(otherId: string | undefined) {
           last_played_at: last?.confirmed_at ?? null,
           last_outcome: last?.outcome ?? null,
           last_track: last?.track_name ?? null,
+          last_track_id: null,
+          last_format: null,
         };
       }
       const { data, error } = await supabase.rpc('head_to_head', { p_other: otherId }).single();

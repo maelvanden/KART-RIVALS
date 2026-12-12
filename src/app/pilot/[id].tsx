@@ -39,6 +39,7 @@ export default function PilotScreen() {
   const laps = usePilotLapRecords(id);
   const trophies = usePilotTrophies(id);
   const isMe = id === userId;
+  const rematch = !isMe && !!h2h.data?.last_track_id && !!h2h.data?.last_track;
   // Historique détaillé des chronos : visible seulement sur sa propre fiche.
   const progress = useMyLapProgress();
   const blocked = useIsBlocked(id);
@@ -69,11 +70,16 @@ export default function PilotScreen() {
           {!isMe && h2h.data ? <HeadToHeadCard h2h={h2h.data} rival={profile.data.username} /> : null}
           {reachable ? (
             <Button
-              title={`Défier ${profile.data.username}`}
+              title={rematch ? `Revanche · ${h2h.data?.last_track}` : `Défier ${profile.data.username}`}
               onPress={() =>
                 router.push({
                   pathname: '/challenge/new',
-                  params: { opponentId: profile.data!.id, username: profile.data!.username },
+                  params: {
+                    opponentId: profile.data!.id,
+                    username: profile.data!.username,
+                    // Revanche en un geste : même circuit, même format que le dernier duel.
+                    ...(rematch ? { trackId: h2h.data!.last_track_id!, format: h2h.data!.last_format ?? 'position' } : {}),
+                  },
                 })
               }
             />
