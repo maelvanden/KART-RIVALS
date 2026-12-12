@@ -1,45 +1,89 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
+import { type EloPeriod, pointsInPeriod, summarize } from '@/features/profile/elo-stats';
 import { colors, spacing } from '@/theme';
 import type { EloPoint } from '@/types/models';
 
 const HEIGHT = 90;
+/** Au-delà, les barres deviennent illisibles : on garde les plus récentes. */
+const MAX_BARS = 40;
+const dayFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+const PERIODS: { value: EloPeriod; label: string }[] = [
+  { value: '30d', label: '30 jours' },
+  { value: '90d', label: '90 jours' },
+  { value: 'all', label: 'Tout' },
+];
 
-/** Mini-graphique en barres de l'évolution ELO (un trait par match). */
+/** Évolution ELO : barres par match, dates de début et de fin, record et bilan de la période. */
 export function EloChart({ points }: { points: EloPoint[] }) {
+  const [period, setPeriod] = useState<EloPeriod>('all');
   if (points.length === 0) return null;
-  const values = points.map((p) => p.elo_after);
-  const min = Math.min(...values) - 20;
-  const max = Math.max(...values) + 20;
-  const last = points[points.length - 1];
+
+  const inPeriod = pointsInPeriod(points, period);
+  const summary = summarize(inPeriod);
+  const bars = inPeriod.slice(-MAX_BARS);
+  const values = bars.map((p) => p.elo_after);
+  const min = Math.min(...values, Infinity) - 20;
+  const max = Math.max(...values, -Infinity) + 20;
 
   return (
     <Card style={styles.card}>
       <View style={styles.header}>
         <Text variant="label">Progression ELO</Text>
-        <Text style={[styles.delta, { color: last.delta >= 0 ? colors.neon : colors.danger }]}>
-          {last.delta >= 0 ? '+' : ''}
-          {last.delta} dernier match
-        </Text>
+        {summary ? (
+          <Text style={[styles.delta, { color: summary.net >= 0 ? colors.neon : colors.danger }]}>
+            {summary.net >= 0 ? '+' : ''}
+            {summary.net} ELO · {summary.matches} match{summary.matches > 1 ? 's' : ''}
+          </Text>
+        ) : null}
       </View>
-      <View style={styles.chart}>
-        {points.map((p, i) => (
-          <View
-            key={`${p.created_at}-${i}`}
-            style={[
-              styles.bar,
-              {
-                height: ((p.elo_after - min) / (max - min)) * HEIGHT,
-                backgroundColor: p.delta >= 0 ? colors.neon : colors.danger,
-                opacity: 0.35 + (0.65 * (i + 1)) / points.length,
-              },
-            ]}
-          />
-        ))}
-      </View>
+
+      <Segmented options={PERIODS} value={period} onChange={setPeriod} />
+
+      {summary ? (
+        <>
+          <View style={styles.chart} accessibilityLabel={`ELO de ${summary.low} à ${summary.peak}`}>
+            {bars.map((p, i) => (
+              <View
+                key={`${p.created_at}-${i}`}
+                style={[
+                  styles.bar,
+                  {
+                    height: ((p.elo_after - min) / (max - min)) * HEIGHT,
+                    backgroundColor: p.delta >= 0 ? colors.neon : colors.danger,
+                    opacity: 0.35 + (0.65 * (i + 1)) / bars.length,
+                  },
+                ]}
+              />
+            ))}
+          </View>
+          <View style={styles.dates}>
+            <Text variant="caption">{dayFormat.format(new Date(bars[0].created_at))}</Text>
+            <Text variant="caption">{dayFormat.format(new Date(summary.lastAt))}</Text>
+          </View>
+          <View style={styles.stats}>
+            <Stat label="Actuel" value={summary.current} />
+            <Stat label="Record" value={summary.peak} />
+            <Stat label="Plus bas" value={summary.low} />
+          </View>
+        </>
+      ) : (
+        <Text variant="caption">Aucun match sur cette période.</Text>
+      )}
     </Card>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text variant="label">{label}</Text>
+    </View>
   );
 }
 
@@ -49,4 +93,8 @@ const styles = StyleSheet.create({
   delta: { fontSize: 13, fontWeight: '800' },
   chart: { height: HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs },
   bar: { flex: 1, borderRadius: 3, minHeight: 4 },
+  dates: { flexDirection: 'row', justifyContent: 'space-between' },
+  stats: { flexDirection: 'row', justifyContent: 'space-around' },
+  stat: { alignItems: 'center', gap: 2 },
+  statValue: { fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] },
 });

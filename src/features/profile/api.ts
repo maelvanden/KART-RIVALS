@@ -59,9 +59,9 @@ export function useEloHistory(profileId: string | undefined) {
         .select('delta, elo_after, created_at')
         .eq('profile_id', profileId!)
         .order('created_at', { ascending: false })
-        .limit(30);
+        .limit(200);
       if (error) throw error;
-      // Les 30 plus récents, remis dans l'ordre chronologique pour le graphique.
+      // Les 200 plus récents, remis dans l'ordre chronologique pour le graphique.
       return data.reverse();
     },
   });
