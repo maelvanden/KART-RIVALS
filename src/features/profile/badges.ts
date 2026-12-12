@@ -47,6 +47,12 @@ export function computeBadges(s: BadgeStats): Badge[] {
     { id: 'chrono', title: 'Chronométreur', description: 'Disputer 5 matchs au meilleur tour.', icon: icons.timer, tone: 'neon', ...count(s.lap_time_matches, 5) },
     { id: 'gold', title: 'Pilote d’or', description: 'Atteindre 1400 ELO (rang Or).', icon: icons.medal, tone: 'gold', ...count(s.peak_elo, 1400) },
     { id: 'veteran', title: 'Vétéran', description: 'Disputer 50 matchs.', icon: icons.premium, tone: 'gold', ...count(s.matches, 50) },
+    { id: 'first-podium', title: 'Premier podium', description: 'Finir dans les 3 premiers d’une course multi-pilotes.', icon: icons.medal, tone: 'neon', ...count(s.race_podiums, 1) },
+    { id: 'race-win', title: 'Vainqueur de course', description: 'Gagner une course multi-pilotes.', icon: icons.group, tone: 'orange', ...count(s.race_wins, 1) },
+    { id: 'globe-10', title: 'Grand voyageur', description: 'Rouler sur 10 circuits différents (duels, courses et Time Attack).', icon: icons.globe, tone: 'gold', ...count(s.tracks_all, 10) },
+    { id: 'time-attack', title: 'Contre la montre', description: 'Valider une session Time Attack avec son ticket.', icon: icons.clock, tone: 'neon', ...count(s.time_attack_validated, 1) },
+    { id: 'record-holder', title: 'Recordman', description: 'Détenir le meilleur tour d’un circuit, face à d’autres pilotes.', icon: icons.star, tone: 'gold', ...count(s.records_held, 1) },
+    { id: 'champion', title: 'Champion de tournoi', description: 'Remporter un tournoi.', icon: icons.trophy, tone: 'gold', ...count(s.tournaments_won, 1) },
     ...(crowns.length > 0
       ? crowns
       : [

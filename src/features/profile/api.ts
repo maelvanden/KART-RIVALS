@@ -14,7 +14,7 @@ import {
 import { track } from '@/lib/analytics';
 import { supabase } from '@/lib/supabase';
 import { rankForElo } from '@/theme';
-import type { BadgeStats, EloPoint, HeadToHead, PilotLapRecord, PilotMatch, Profile } from '@/types/models';
+import type { BadgeStats, EloPoint, HeadToHead, PilotLapRecord, PilotMatch, Profile, TrophyStats } from '@/types/models';
 
 const PROFILE_COLUMNS = `
   id, username, avatar_url, kart_number, home_track_id, elo, rank, wins, losses, draws, matches_played,
@@ -182,6 +182,8 @@ export function useHeadToHead(otherId: string | undefined) {
   });
 }
 
+const NO_TROPHIES: TrophyStats = { race_wins: 0, race_podiums: 0, tracks_all: 0, time_attack_validated: 0, records_held: 0, tournaments_won: 0 };
+
 /** Statistiques servant aux badges d'un pilote (calculées côté base à partir des matchs validés). */
 export function useBadgeStats(profileId: string | undefined) {
   return useQuery({
@@ -209,11 +211,18 @@ export function useBadgeStats(profileId: string | undefined) {
           peak_elo: Math.max(p?.elo ?? 1000, ...history.map((h) => h.elo_after)),
           giant_kills: isMe && (p?.wins ?? 0) > 0 ? 1 : 0,
           crowned_tracks: profileId === 'p3' ? ['SpeedPark Angers'] : [],
+          ...(isMe
+            ? { race_wins: 1, race_podiums: 2, tracks_all: 4, time_attack_validated: 1, records_held: 0, tournaments_won: 0 }
+            : NO_TROPHIES),
         };
       }
-      const { data, error } = await supabase.rpc('pilot_badge_stats', { p_profile_id: profileId }).single();
+      const [{ data, error }, trophies] = await Promise.all([
+        supabase.rpc('pilot_badge_stats', { p_profile_id: profileId }).single(),
+        // Les trophées en plus : si cette fonction échoue (base pas encore à jour), les badges de duel restent affichés.
+        supabase.rpc('pilot_trophy_stats', { p_profile_id: profileId }).single(),
+      ]);
       if (error) throw error;
-      return data as BadgeStats;
+      return { ...(data as Omit<BadgeStats, keyof TrophyStats>), ...(trophies.error ? NO_TROPHIES : (trophies.data as TrophyStats)) };
     },
   });
 }

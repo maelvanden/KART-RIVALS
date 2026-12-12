@@ -149,6 +149,17 @@ export type BadgeStats = {
   peak_elo: number;
   giant_kills: number;
   crowned_tracks: string[];
+} & TrophyStats;
+
+/** Statistiques des trophées de course, de Time Attack, de records et de tournoi (pilot_trophy_stats). */
+export type TrophyStats = {
+  race_wins: number;
+  race_podiums: number;
+  /** Circuits où le pilote a roulé, tous modes confondus. */
+  tracks_all: number;
+  time_attack_validated: number;
+  records_held: number;
+  tournaments_won: number;
 };
 
 export type TrackLapRecord = {
