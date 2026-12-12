@@ -9,6 +9,47 @@ sur des circuits locaux, valider les résultats à deux et grimper au classement
 - Supabase : Auth, PostgreSQL + PostGIS, Realtime, Edge Functions
 - TanStack Query, React Hook Form, Zod
 
+## Tests et CI
+
+```bash
+npm run lint && npm run typecheck && npm test
+```
+
+`npm test` rejoue les **vraies migrations** de `supabase/migrations` dans PGlite (Postgres en WebAssembly, sans Docker
+ni compte Supabase) ; PostGIS, pg_cron, `auth` et `storage` y sont remplacés par des bouchons
+(`supabase/tests/helpers/db.mjs`). `net.http_post` y est un enregistreur : `t.device(pilote)` inscrit un appareil et
+`t.pushes()` renvoie les notifications « envoyées » à Expo. Couverture : moteur ELO (`elo.test.mjs`), points et boutique (`points.test.mjs`),
+missions de la semaine (`missions.test.mjs`), Time Attack (`time-attack.test.mjs`), courses multi-pilotes
+(`races.test.mjs`), arbitrage admin (`admin-results.test.mjs`), tournois (`tournaments.test.mjs`), écuries et coéquipiers
+(`teams.test.mjs`), sessions ouvertes (`open-sessions.test.mjs`), modération : blocages, signalements, sanctions,
+avertissements et recours, contact avec l'équipe (`moderation.test.mjs`), fil d'actualité (`feed.test.mjs`), avis et réponses des
+exploitants (`reviews.test.mjs`), statistiques de fiche (`track-stats.test.mjs`), boutique côté admin (`admin-shop.test.mjs`), annonces
+(`announcements.test.mjs`), classements régionaux (`regional-leaderboards.test.mjs`), notifications push
+(`push.test.mjs`), récapitulatif hebdomadaire des exploitants (`track-digest.test.mjs`), alertes de l'équipe :
+éléments en retard et signalements graves (`team-alerts.test.mjs`) et commandes Discord
+(`supabase/functions/discord-data/test/`). Les Edge Functions `time-attack-ticket`, `delete-account` et
+`admin-reset-profile` ont leurs tests dans leur dossier `test/`, avec `_shared/test/` pour les règles du ticket (OCR,
+fuseau, échéance) : `supabase/functions/_test/harness.mjs` simule `Deno.env` et `Deno.serve` et remplace
+`npm:@supabase/supabase-js` par un faux client que chaque test fournit. Un test SQL s'écrit avec `createDb()` : `t.pilot()`, `t.track()`,
+`t.playMatch()`, `t.as(pilote)` pour se faire passer pour `auth.uid()`. Le workflow `.github/workflows/ci.yml` lance lint,
+types et tests sur chaque pull request et chaque push sur `main`.
+
+## Suivi des erreurs et parcours des pilotes (Sentry)
+
+`src/lib/monitoring.ts` démarre Sentry au lancement. C'est **désactivé** tant que `EXPO_PUBLIC_SENTRY_DSN` est vide, en
+développement et en mode démo ; seules les builds `preview` et `production` envoient quelque chose
+(`EXPO_PUBLIC_APP_ENV` les distingue). Pas de Session Replay, pas de donnée personnelle : seul l'identifiant du compte est
+joint (`src/lib/scrub.ts`). Une build native est nécessaire (pas Expo Go).
+
+Mise en route : créer un projet Sentry, renseigner `EXPO_PUBLIC_SENTRY_DSN` dans les variables EAS, et pour des erreurs
+lisibles en production `SENTRY_AUTH_TOKEN` (visibilité *sensitive*), `SENTRY_ORG` et `SENTRY_PROJECT`.
+
+Le parcours (`src/lib/analytics.ts`) compte cinq étapes : `signup_completed` → `challenge_created` →
+`challenge_accepted` → `result_submitted` → `match_confirmed`. Chacune envoie un compteur et une ligne de journal portant
+l'identifiant du pilote ; le nombre de pilotes distincts par étape se lit dans Sentry (Explore → Logs, filtre
+`step`). Sentry n'est pas un outil d'entonnoir : pour des entonnoirs et des cohortes, il suffira de brancher un autre
+destinataire avec `setAnalyticsSink`.
+
 ## Base de données
 
 Migrations dans [`supabase/migrations`](./supabase/migrations) :
