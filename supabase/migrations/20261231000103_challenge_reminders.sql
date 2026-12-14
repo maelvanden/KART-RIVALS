@@ -30,7 +30,7 @@ begin
         '🏁 Ça roule bientôt',
         'Ton défi à ' || public.track_name(r.track_id) || ' commence dans ' ||
           case when v_minutes >= 60 then '1 h' else v_minutes || ' min' end || '.',
-        '/challenge/' || r.id);
+        '/challenge/' || r.id, 'reminders');
     exception when others then
       raise warning 'challenge_reminders (soon) %: %', r.id, sqlerrm;
     end;
@@ -55,7 +55,7 @@ begin
       continue when not found;
       perform send_push(array[r.confirmer], '⏳ Résultat à confirmer',
         public.pilot_name(r.submitted_by) || ' attend ta confirmation pour ' || public.track_name(r.track_id) || '.',
-        '/challenge/' || r.challenge_id);
+        '/challenge/' || r.challenge_id, 'reminders');
     exception when others then
       raise warning 'challenge_reminders (confirm) %: %', r.match_id, sqlerrm;
     end;
@@ -73,7 +73,7 @@ begin
       continue when not found;
       perform send_push(array[r.opponent_id], '⚔️ Défi sans réponse',
         public.pilot_name(r.challenger_id) || ' attend ta réponse pour ' || public.track_name(r.track_id) || ' (expire bientôt).',
-        '/challenge/' || r.id);
+        '/challenge/' || r.id, 'reminders');
     exception when others then
       raise warning 'challenge_reminders (expire) %: %', r.id, sqlerrm;
     end;

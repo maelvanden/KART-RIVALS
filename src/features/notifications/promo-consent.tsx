@@ -43,7 +43,7 @@ export function PromoConsentSheet({ profile }: { profile: Profile | null | undef
         <Button title="Oui, je veux en profiter" size="lg" loading={setPromo.isPending && setPromo.variables} onPress={() => answer(true)} />
         <Button title="Non merci" variant="quiet" disabled={setPromo.isPending} onPress={() => answer(false)} />
         <Text variant="caption" style={styles.center}>
-          Tu peux changer d’avis à tout moment dans Modifier ma licence.
+          Tu peux changer d’avis à tout moment dans Modifier ma licence, puis Réglages de notifications.
         </Text>
         {setPromo.error ? <Text style={styles.error}>{setPromo.error.message}</Text> : null}
       </View>

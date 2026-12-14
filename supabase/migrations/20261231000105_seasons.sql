@@ -103,7 +103,7 @@ begin
                       else '🏁 Saison ' || v_label || ' terminée' end,
       'Tu finis ' || r.position || case when r.position = 1 then 'er' else 'e' end || ' avec ' ||
         case when r.season_elo >= 0 then '+' else '' end || r.season_elo || ' ELO. Une nouvelle saison commence !',
-      '/(tabs)/leaderboard');
+      '/(tabs)/leaderboard', 'seasons');
   end loop;
   return n;
 end $$;
