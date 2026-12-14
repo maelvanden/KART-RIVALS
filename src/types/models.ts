@@ -125,6 +125,9 @@ export type LeaderboardEntry = Pick<Profile, 'id' | 'username' | 'avatar_url' | 
   position: number;
 };
 
+/** Classement de saison : ELO gagné pendant le trimestre. */
+export type SeasonEntry = LeaderboardEntry & { season_elo: number; season_matches: number };
+
 export type EloPoint = { delta: number; elo_after: number; created_at: string; match_id?: string };
 
 export type HeadToHead = {
@@ -163,6 +166,9 @@ export type TrophyStats = {
   time_attack_validated: number;
   records_held: number;
   tournaments_won: number;
+  /** Fins de saison dans le top 3, et à la 1re place (season_results). */
+  season_podiums: number;
+  season_titles: number;
 };
 
 export type TrackLapRecord = {

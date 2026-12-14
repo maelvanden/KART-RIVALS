@@ -53,6 +53,8 @@ export function computeBadges(s: BadgeStats): Badge[] {
     { id: 'time-attack', title: 'Contre la montre', description: 'Valider une session Time Attack avec son ticket.', icon: icons.clock, tone: 'neon', ...count(s.time_attack_validated, 1) },
     { id: 'record-holder', title: 'Recordman', description: 'Détenir le meilleur tour d’un circuit, face à d’autres pilotes.', icon: icons.star, tone: 'gold', ...count(s.records_held, 1) },
     { id: 'champion', title: 'Champion de tournoi', description: 'Remporter un tournoi.', icon: icons.trophy, tone: 'gold', ...count(s.tournaments_won, 1) },
+    { id: 'season-podium', title: 'Podium de saison', description: 'Finir dans les 3 premiers d’une saison.', icon: icons.medal, tone: 'gold', ...count(s.season_podiums, 1) },
+    { id: 'season-champion', title: 'Champion de saison', description: 'Finir n°1 d’une saison.', icon: icons.crown, tone: 'gold', ...count(s.season_titles, 1) },
     ...(crowns.length > 0
       ? crowns
       : [

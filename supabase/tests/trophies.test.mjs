@@ -9,7 +9,7 @@ after(async () => { await t.db.close(); });
 const one = async (sql, params) => (await t.db.query(sql, params)).rows[0];
 const newPilot = (prefix, elo = 1000) => t.pilot(`${prefix}_${Math.random().toString(36).slice(2, 7)}`, elo);
 const stats = async (viewer, pilot = viewer) => { await t.as(viewer); return one('select * from pilot_trophy_stats($1)', [pilot]); };
-const zero = { race_wins: 0, race_podiums: 0, tracks_all: 0, time_attack_validated: 0, records_held: 0, tournaments_won: 0 };
+const zero = { race_wins: 0, race_podiums: 0, tracks_all: 0, time_attack_validated: 0, records_held: 0, tournaments_won: 0, season_podiums: 0, season_titles: 0 };
 
 async function duel(a, b, track, lapA, lapB) {
   const cid = await t.acceptedChallenge(a, b, track, 'lap_time');

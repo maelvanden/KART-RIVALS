@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { demoLeaderboard, demoProfile, isDemoMode } from '@/lib/demo';
 import { regionOfDepartment } from '@/lib/regions';
 import { supabase } from '@/lib/supabase';
-import type { LeaderboardEntry } from '@/types/models';
+import type { LeaderboardEntry, SeasonEntry } from '@/types/models';
 
 /**
  * Région et département : ceux du pilote connecté si `code` est absent
@@ -104,6 +104,48 @@ export function usePilotStandings(pilotId: string | null | undefined) {
       const { data, error } = await supabase.rpc('pilot_standings', { p_profile: pilotId });
       if (error) throw error;
       return data as PilotStandings | null;
+    },
+  });
+}
+
+export type CurrentSeason = { code: string; starts_at: string; ends_at: string };
+
+/** Saison en cours (un trimestre civil, heure de Paris). */
+export function useCurrentSeason() {
+  return useQuery({
+    queryKey: ['leaderboard', 'season', 'current'],
+    staleTime: 60 * 60_000,
+    queryFn: async (): Promise<CurrentSeason> => {
+      if (isDemoMode) {
+        const now = new Date();
+        const q = Math.floor(now.getMonth() / 3) + 1;
+        return {
+          code: `${now.getFullYear()}-Q${q}`,
+          starts_at: new Date(now.getFullYear(), (q - 1) * 3, 1).toISOString(),
+          ends_at: new Date(now.getFullYear(), q * 3, 1).toISOString(),
+        };
+      }
+      const { data, error } = await supabase.rpc('current_season').single();
+      if (error) throw error;
+      return data as CurrentSeason;
+    },
+  });
+}
+
+/** Classement de la saison en cours : ELO gagné depuis le début du trimestre. */
+export function useSeasonLeaderboard() {
+  return useQuery({
+    queryKey: ['leaderboard', 'season', 'board'],
+    queryFn: async (): Promise<SeasonEntry[]> => {
+      if (isDemoMode) {
+        return demoRows()
+          .filter((e) => e.id !== 'p5')
+          .map((e, i) => ({ ...e, season_elo: 96 - i * 17, season_matches: 9 - i }))
+          .map((e, i) => ({ ...e, position: i + 1 }));
+      }
+      const { data, error } = await supabase.rpc('season_leaderboard', { p_season: null });
+      if (error) throw error;
+      return (data as SeasonEntry[]).map((e) => ({ ...e, position: Number(e.position) }));
     },
   });
 }

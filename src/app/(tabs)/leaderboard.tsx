@@ -9,7 +9,8 @@ import { Screen } from '@/components/ui/screen';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
 import { useAuth } from '@/features/auth/auth-provider';
-import { useLeaderboard, usePilotStandings, type LeaderboardScope } from '@/features/leaderboard/api';
+import { useCurrentSeason, useLeaderboard, usePilotStandings, useSeasonLeaderboard, type LeaderboardScope } from '@/features/leaderboard/api';
+import { seasonHeadline } from '@/features/leaderboard/season';
 import { StandingsCard } from '@/features/leaderboard/components/standings-card';
 import { TimeAttackBoard } from '@/features/leaderboard/components/time-attack-board';
 import { useApproxLocation } from '@/features/nearby/api';
@@ -22,14 +23,14 @@ const podium = ['#FFC83D', '#C0C7D1', '#CD7F32'];
 
 type Tab = 'department' | 'region' | 'local' | 'global';
 /** ELO (classement des duels) ou Time Attack (chronos certifiés, circuit par circuit). */
-type Mode = 'elo' | 'time_attack';
+type Mode = 'elo' | 'season' | 'time_attack';
 
 export default function LeaderboardScreen() {
   const { userId } = useAuth();
   const timeAttackEnabled = useTimeAttackEnabled();
   const [chosenMode, setMode] = useState<Mode>('elo');
   // Time Attack mis en pause par un admin : on revient au classement ELO.
-  const mode: Mode = timeAttackEnabled ? chosenMode : 'elo';
+  const mode: Mode = timeAttackEnabled || chosenMode !== 'time_attack' ? chosenMode : 'elo';
   const [tab, setTab] = useState<Tab>('global');
   const profile = useMyProfile();
   const queryClient = useQueryClient();
@@ -61,6 +62,8 @@ export default function LeaderboardScreen() {
             ? { kind: 'department', code: shownDepartment }
             : null;
   const board = useLeaderboard(mode === 'elo' ? scope : null);
+  const season = useCurrentSeason();
+  const seasonBoard = useSeasonLeaderboard();
 
   const title =
     tab === 'region' && shownRegion
@@ -73,27 +76,59 @@ export default function LeaderboardScreen() {
     <Screen
       subtitle="Championnat"
       title="Classement"
-      refreshing={board.isRefetching}
+      refreshing={mode === 'season' ? seasonBoard.isRefetching : board.isRefetching}
       onRefresh={() => {
         if (mode === 'time_attack') {
           queryClient.invalidateQueries({ queryKey: ['time-attack'] });
           return;
         }
+        if (mode === 'season') {
+          seasonBoard.refetch();
+          return;
+        }
         board.refetch();
         standings.refetch();
       }}>
-      {timeAttackEnabled ? (
-        <Segmented
-          options={[
-            { value: 'elo', label: 'ELO' },
-            { value: 'time_attack', label: 'Time Attack' },
-          ]}
-          value={mode}
-          onChange={setMode}
-        />
-      ) : null}
+      <Segmented
+        options={[
+          { value: 'elo', label: 'ELO' },
+          { value: 'season', label: 'Saison' },
+          ...(timeAttackEnabled ? [{ value: 'time_attack' as const, label: 'Time Attack' }] : []),
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
 
-      {mode === 'time_attack' ? (
+      {mode === 'season' ? (
+        <>
+          {season.data ? <Text variant="label">{seasonHeadline(season.data.code, season.data.ends_at)}</Text> : null}
+          <Text variant="caption">
+            Le classement repart de zéro à chaque trimestre : il compte l’ELO gagné pendant la saison (3 matchs minimum). Ton ELO, lui, ne bouge pas.
+          </Text>
+          {seasonBoard.isLoading ? <Loading /> : null}
+          {seasonBoard.error ? <ErrorState error={seasonBoard.error} /> : null}
+          {seasonBoard.data?.length === 0 ? (
+            <EmptyState title="Saison ouverte" message="Joue 3 matchs validés pour entrer au classement de la saison." />
+          ) : null}
+          {seasonBoard.data?.map((entry) => (
+            <PilotRow
+              key={entry.id}
+              pilotId={entry.id}
+              username={entry.username}
+              avatarUrl={entry.avatar_url}
+              rank={entry.rank}
+              elo={entry.elo}
+              subtitle={`${entry.season_elo >= 0 ? '+' : ''}${entry.season_elo} ELO · ${entry.season_matches} matchs`}
+              highlighted={entry.id === userId}
+              leading={
+                <Text style={[styles.position, { color: podium[entry.position - 1] ?? colors.textMuted }]}>
+                  {entry.position}
+                </Text>
+              }
+            />
+          ))}
+        </>
+      ) : mode === 'time_attack' ? (
         <TimeAttackBoard myId={userId} homeTrackId={profile.data?.home_track_id ?? null} />
       ) : (
         <>

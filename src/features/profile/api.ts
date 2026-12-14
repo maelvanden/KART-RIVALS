@@ -184,7 +184,7 @@ export function useHeadToHead(otherId: string | undefined) {
   });
 }
 
-const NO_TROPHIES: TrophyStats = { race_wins: 0, race_podiums: 0, tracks_all: 0, time_attack_validated: 0, records_held: 0, tournaments_won: 0 };
+const NO_TROPHIES: TrophyStats = { race_wins: 0, race_podiums: 0, tracks_all: 0, time_attack_validated: 0, records_held: 0, tournaments_won: 0, season_podiums: 0, season_titles: 0 };
 
 /** Statistiques servant aux badges d'un pilote (calculées côté base à partir des matchs validés). */
 export function useBadgeStats(profileId: string | undefined) {
@@ -214,7 +214,7 @@ export function useBadgeStats(profileId: string | undefined) {
           giant_kills: isMe && (p?.wins ?? 0) > 0 ? 1 : 0,
           crowned_tracks: profileId === 'p3' ? ['SpeedPark Angers'] : [],
           ...(isMe
-            ? { race_wins: 1, race_podiums: 2, tracks_all: 4, time_attack_validated: 1, records_held: 0, tournaments_won: 0 }
+            ? { race_wins: 1, race_podiums: 2, tracks_all: 4, time_attack_validated: 1, records_held: 0, tournaments_won: 0, season_podiums: 1, season_titles: 0 }
             : NO_TROPHIES),
         };
       }
@@ -224,7 +224,7 @@ export function useBadgeStats(profileId: string | undefined) {
         supabase.rpc('pilot_trophy_stats', { p_profile_id: profileId }).single(),
       ]);
       if (error) throw error;
-      return { ...(data as Omit<BadgeStats, keyof TrophyStats>), ...(trophies.error ? NO_TROPHIES : (trophies.data as TrophyStats)) };
+      return { ...(data as Omit<BadgeStats, keyof TrophyStats>), ...NO_TROPHIES, ...(trophies.error ? {} : (trophies.data as TrophyStats)) };
     },
   });
 }
