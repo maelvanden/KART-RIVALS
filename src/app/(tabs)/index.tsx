@@ -9,6 +9,7 @@ import { AnnouncementBanner } from '@/features/admin/components/announcement-ban
 import { isStaff, useAdminRoles } from '@/features/admin/api';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useMyChallenges } from '@/features/challenges/api';
+import { FirstChallengeCard } from '@/features/challenges/components/first-challenge-card';
 import { challengeStep, needsMe } from '@/features/challenges/state';
 import { useMyPoints } from '@/features/garage/api';
 import { VirtualGarage } from '@/features/garage/components/VirtualGarage';
@@ -108,6 +109,7 @@ export default function PaddockScreen() {
       {p ? (
         <>
           <PaddockHero profile={p} />
+          <FirstChallengeCard profile={p} />
 
           {todo > 0 ? (
             <Pressable

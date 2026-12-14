@@ -17,17 +17,22 @@ import { HOURS, nextDays, toScheduledAt } from '@/lib/schedule';
 import type { RaceFormat } from '@/types/models';
 
 export default function NewChallengeScreen() {
-  const { opponentId, username } = useLocalSearchParams<{ opponentId: string; username: string }>();
+  const { opponentId, username, trackId: presetTrackId, format: presetFormat } = useLocalSearchParams<{
+    opponentId: string;
+    username: string;
+    trackId?: string;
+    format?: string;
+  }>();
   const tracks = useTracks();
   const location = useApproxLocation();
   const createTrack = useCreateTrack();
   const createChallenge = useCreateChallenge();
 
   const days = useMemo(() => nextDays(8), []);
-  const [trackId, setTrackId] = useState<string | null>(null);
+  const [trackId, setTrackId] = useState<string | null>(presetTrackId || null);
   const [day, setDay] = useState<number | null>(days[0].value);
   const [hour, setHour] = useState(19);
-  const [format, setFormat] = useState<RaceFormat>('position');
+  const [format, setFormat] = useState<RaceFormat>(presetFormat === 'lap_time' ? 'lap_time' : 'position');
   const [message, setMessage] = useState('');
   const [addingTrack, setAddingTrack] = useState(false);
   const [trackName, setTrackName] = useState('');

@@ -125,6 +125,9 @@ export type LeaderboardEntry = Pick<Profile, 'id' | 'username' | 'avatar_url' | 
   position: number;
 };
 
+/** Classement de saison : ELO gagné pendant le trimestre. */
+export type SeasonEntry = LeaderboardEntry & { season_elo: number; season_matches: number };
+
 export type EloPoint = { delta: number; elo_after: number; created_at: string; match_id?: string };
 
 export type HeadToHead = {
@@ -136,6 +139,9 @@ export type HeadToHead = {
   last_played_at: string | null;
   last_outcome: 'win' | 'loss' | 'draw' | null;
   last_track: string | null;
+  /** Circuit et format du dernier duel (revanche). Absents tant que la migration 96 n'est pas appliquée. */
+  last_track_id?: string | null;
+  last_format?: RaceFormat | null;
 };
 
 /** Statistiques brutes (pilot_badge_stats) à partir desquelles les badges sont calculés. */
@@ -149,6 +155,20 @@ export type BadgeStats = {
   peak_elo: number;
   giant_kills: number;
   crowned_tracks: string[];
+} & TrophyStats;
+
+/** Statistiques des trophées de course, de Time Attack, de records et de tournoi (pilot_trophy_stats). */
+export type TrophyStats = {
+  race_wins: number;
+  race_podiums: number;
+  /** Circuits où le pilote a roulé, tous modes confondus. */
+  tracks_all: number;
+  time_attack_validated: number;
+  records_held: number;
+  tournaments_won: number;
+  /** Fins de saison dans le top 3, et à la 1re place (season_results). */
+  season_podiums: number;
+  season_titles: number;
 };
 
 export type TrackLapRecord = {

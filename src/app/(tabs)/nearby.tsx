@@ -9,7 +9,9 @@ import { Segmented } from '@/components/ui/segmented';
 import { Screen } from '@/components/ui/screen';
 import { EmptyState, ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
-import { useApproxLocation, useNearbyPilots, useSearchPilots } from '@/features/nearby/api';
+import { useApproxLocation, useNearbyPilots, useSearchPilots, useSuggestedRivals } from '@/features/nearby/api';
+import { rivalReasonText } from '@/features/nearby/rival-reason';
+import { useMyProfile } from '@/features/profile/api';
 import { SessionsBanner } from '@/features/sessions/components/sessions-banner';
 import { formatKm } from '@/lib/format';
 import { colors, radius as radii, spacing } from '@/theme';
@@ -26,6 +28,8 @@ export default function NearbyScreen() {
   const location = useApproxLocation();
   const pilots = useNearbyPilots(searching ? undefined : location.data, Number(radius));
   const search = useSearchPilots(query);
+  const rivals = useSuggestedRivals();
+  const me = useMyProfile();
 
   return (
     <Screen
@@ -54,6 +58,23 @@ export default function NearbyScreen() {
       </View>
 
       {!searching ? <SessionsBanner /> : null}
+      {!searching && rivals.data && rivals.data.length > 0 ? (
+        <>
+          <Text variant="label">Rivaux à ta portée</Text>
+          {rivals.data.map((p) => (
+            <PilotRow
+              key={p.id}
+              pilotId={p.id}
+              username={p.username}
+              avatarUrl={p.avatar_url}
+              rank={p.rank}
+              elo={p.elo}
+              subtitle={rivalReasonText(p.reason, p.track_name, p.elo, me.data?.elo)}
+              trailing={<Button title="Défier" style={styles.challenge} onPress={() => challenge(p.id, p.username)} />}
+            />
+          ))}
+        </>
+      ) : null}
       {searching ? (
         <>
           {search.isLoading ? <Loading /> : null}

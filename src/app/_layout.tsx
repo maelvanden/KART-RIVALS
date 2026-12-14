@@ -212,6 +212,7 @@ function RootNavigator() {
         <Stack.Screen name="admin/prl-round" options={{ ...detailHeader, presentation: 'modal', title: 'Manche PRL' }} />
         <Stack.Screen name="radio/index" options={{ ...detailHeader, title: 'Radio Paddock' }} />
         <Stack.Screen name="radio/[id]" options={{ ...detailHeader, title: 'Radio Paddock' }} />
+        <Stack.Screen name="notification-settings" options={{ ...detailHeader, title: 'Notifications' }} />
         <Stack.Screen
           name="edit-profile"
           options={{ ...detailHeader, presentation: 'modal', title: 'Modifier ma licence' }}

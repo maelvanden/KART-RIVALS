@@ -86,3 +86,27 @@ export function useSearchPilots(query: string) {
     },
   });
 }
+
+export type RivalReason = 'same_track' | 'near' | 'same_level';
+export type SuggestedRival = Pick<Profile, 'id' | 'username' | 'avatar_url' | 'elo' | 'rank' | 'wins' | 'losses'> & {
+  reason: RivalReason;
+  track_name: string | null;
+};
+
+/** Pilotes de niveau proche à défier (SQL : suggested_rivals). Silencieux si la fonction n'existe pas encore en base. */
+export function useSuggestedRivals(limit = 5) {
+  const { userId } = useAuth();
+  const blocked = useBlockedIds();
+  return useQuery({
+    queryKey: ['suggested-rivals', userId, limit],
+    enabled: !!userId,
+    staleTime: 5 * 60_000,
+    select: (rivals) => rivals.filter((r) => !blocked.has(r.id)),
+    queryFn: async (): Promise<SuggestedRival[]> => {
+      if (isDemoMode) return demoNearby.slice(0, limit).map((p, i) => ({ ...p, reason: i === 0 ? 'same_track' : 'near', track_name: i === 0 ? 'Circuit Bel Air' : null }));
+      const { data, error } = await supabase.rpc('suggested_rivals', { p_limit: limit });
+      if (error) return [];
+      return data as SuggestedRival[];
+    },
+  });
+}
