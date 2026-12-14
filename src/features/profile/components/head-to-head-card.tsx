@@ -1,7 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
+import { duelShareText } from '@/features/profile/share-text';
+import { useShare } from '@/features/profile/use-share';
 import { colors, radius, spacing } from '@/theme';
 import type { HeadToHead } from '@/types/models';
 
@@ -9,6 +12,7 @@ const dayFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'sho
 const outcomeLabel = { win: 'victoire', loss: 'défaite', draw: 'match nul' } as const;
 
 export function HeadToHeadCard({ h2h, rival }: { h2h: HeadToHead; rival: string }) {
+  const share = useShare();
   if (h2h.matches === 0) {
     return (
       <Card style={styles.card}>
@@ -67,6 +71,8 @@ export function HeadToHeadCard({ h2h, rival }: { h2h: HeadToHead; rival: string 
           {dayFormat.format(new Date(h2h.last_played_at))}
         </Text>
       ) : null}
+
+      <Button title="Partager le bilan" variant="quiet" onPress={() => share(duelShareText(h2h, rival) ?? '')} />
     </Card>
   );
 }

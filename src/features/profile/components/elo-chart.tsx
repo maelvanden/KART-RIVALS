@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
 import { type EloPeriod, pointsInPeriod, summarize } from '@/features/profile/elo-stats';
+import { eloShareText } from '@/features/profile/share-text';
+import { useShare } from '@/features/profile/use-share';
 import { colors, spacing } from '@/theme';
 import type { EloPoint } from '@/types/models';
 
@@ -19,8 +22,10 @@ const PERIODS: { value: EloPeriod; label: string }[] = [
 ];
 
 /** Évolution ELO : barres par match, dates de début et de fin, record et bilan de la période. */
-export function EloChart({ points }: { points: EloPoint[] }) {
+/** `shareable` est faux sur la fiche d'un autre pilote : le texte partagé parle à la première personne. */
+export function EloChart({ points, shareable = true }: { points: EloPoint[]; shareable?: boolean }) {
   const [period, setPeriod] = useState<EloPeriod>('all');
+  const share = useShare();
   if (points.length === 0) return null;
 
   const inPeriod = pointsInPeriod(points, period);
@@ -70,6 +75,13 @@ export function EloChart({ points }: { points: EloPoint[] }) {
             <Stat label="Record" value={summary.peak} />
             <Stat label="Plus bas" value={summary.low} />
           </View>
+          {shareable ? (
+            <Button
+              title="Partager ma progression"
+              variant="quiet"
+              onPress={() => share(eloShareText(summary, PERIODS.find((p) => p.value === period)!.label))}
+            />
+          ) : null}
         </>
       ) : (
         <Text variant="caption">Aucun match sur cette période.</Text>

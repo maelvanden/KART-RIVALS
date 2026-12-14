@@ -99,7 +99,7 @@ export default function PilotScreen() {
           <VirtualGarage profileId={profile.data.id} editable={isMe} />
           {trophies.data ? <TrophyCabinet trophies={trophies.data} /> : null}
           {badges.data ? <BadgesCard stats={badges.data} /> : null}
-          {history.data && history.data.length > 1 ? <EloChart points={history.data} /> : null}
+          {history.data && history.data.length > 1 ? <EloChart points={history.data} shareable={isMe} /> : null}
           {isMe && progress.data ? <LapProgressCard points={progress.data} /> : null}
           {laps.data ? <LapRecordsCard records={laps.data} isMe={isMe} /> : null}
           {matches.data ? <MatchHistory matches={matches.data} /> : null}
