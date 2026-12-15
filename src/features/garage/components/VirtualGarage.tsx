@@ -18,6 +18,7 @@ import {
   type GearItem,
   type GearSlot,
 } from '@/features/garage/catalog';
+import { GarageDoll } from '@/features/garage/components/garage-doll';
 import { GearArt } from '@/features/garage/components/gear-art';
 import { PointsChip } from '@/features/garage/components/points-chip';
 import { gearErrorMessage } from '@/features/garage/errors';
@@ -45,6 +46,7 @@ export function VirtualGarage({ profileId, editable = false }: Props) {
   const collectible = items.filter((i) => i.rarity !== 'starter');
   const ownedCount = collectible.filter((i) => isOwned(i, owned)).length;
 
+  const worn = Object.fromEntries(gearSlots.map((s) => [s.slot, equippedItem(items, owned, s.slot)!])) as Record<GearSlot, GearItem>;
   const [big, small] = [gearSlots.slice(0, 2), gearSlots.slice(2)];
   const tile = (slot: GearSlot, size: number) => {
     const item = equippedItem(items, owned, slot)!;
@@ -70,6 +72,8 @@ export function VirtualGarage({ profileId, editable = false }: Props) {
         </View>
         {editable && points.data !== undefined ? <PointsChip points={points.data} /> : null}
       </View>
+
+      <GarageDoll worn={worn} width={200} onSlotPress={editable ? setOpenSlot : undefined} />
 
       <View style={styles.row}>{big.map((s) => tile(s.slot, 96))}</View>
       <View style={styles.row}>{small.map((s) => tile(s.slot, 60))}</View>

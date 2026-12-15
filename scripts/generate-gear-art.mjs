@@ -152,7 +152,7 @@ function pattern(p, { secondary, accent }) {
   }
 }
 
-function svg(id, spec) {
+function svg(id, spec, { shadow = true } = {}) {
   const shape = SHAPES[SLOT_OF(id)];
   const clip = `clip-${id}`;
   const dark = '#0E0F12';
@@ -166,7 +166,7 @@ function svg(id, spec) {
       <stop offset="1" stop-color="#000000" stop-opacity="0.35"/>
     </linearGradient>
   </defs>
-  <ellipse cx="60" cy="112" rx="40" ry="5" fill="#000000" fill-opacity="0.35"/>
+  ${shadow ? '<ellipse cx="60" cy="112" rx="40" ry="5" fill="#000000" fill-opacity="0.35"/>' : ''}
   <g clip-path="url(#${clip})">
     <rect x="0" y="0" width="120" height="120" fill="${spec.base}"/>
     ${pattern(spec.pattern, spec)}
@@ -181,10 +181,18 @@ function svg(id, spec) {
 const outDir = join(root, 'assets/gear');
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
-for (const [id, spec] of Object.entries(ITEMS)) writeFileSync(join(outDir, `${id}.svg`), svg(id, spec));
+// Variante sans ombre au sol (assets/gear/flat) : sert à superposer les cinq équipements sur le pilote.
+mkdirSync(join(outDir, 'flat'));
+for (const [id, spec] of Object.entries(ITEMS)) {
+  writeFileSync(join(outDir, `${id}.svg`), svg(id, spec));
+  writeFileSync(join(outDir, 'flat', `${id}.svg`), svg(id, spec, { shadow: false }));
+}
 
 const map = Object.keys(ITEMS)
   .map((id) => `  '${id}': require('../../../assets/gear/${id}.svg'),`)
+  .join('\n');
+const flatMap = Object.keys(ITEMS)
+  .map((id) => `  '${id}': require('../../../assets/gear/flat/${id}.svg'),`)
   .join('\n');
 writeFileSync(
   join(root, 'src/features/garage/art.ts'),
@@ -193,6 +201,11 @@ import type { ImageSource } from 'expo-image';
 
 export const gearArt: Record<string, ImageSource> = {
 ${map}
+};
+
+/** Mêmes visuels sans ombre au sol, pour les superposer sur le pilote. */
+export const gearArtFlat: Record<string, ImageSource> = {
+${flatMap}
 };
 `,
 );
