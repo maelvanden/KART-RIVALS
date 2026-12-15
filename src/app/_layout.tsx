@@ -1,5 +1,3 @@
-// En premier : Sentry démarre avant le reste de l'appli.
-import { identifyUser, Sentry } from '@/lib/monitoring';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
@@ -77,7 +75,6 @@ function RootNavigator() {
   const settings = useAppSettings();
   const roles = useAdminRoles();
   // Relie les comptes qui servent sur un même téléphone (repérer un banni qui revient). Y compris compte sanctionné.
-  useEffect(() => identifyUser(userId), [userId]);
   useRegisterDevice(userId, !!profile.data);
   useChallengesRealtime(userId);
   useSocialRealtime(userId);
@@ -222,7 +219,7 @@ function RootNavigator() {
   );
 }
 
-function RootLayout() {
+export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -252,5 +249,3 @@ function RootLayout() {
     </QueryClientProvider>
   );
 }
-
-export default Sentry.wrap(RootLayout);
