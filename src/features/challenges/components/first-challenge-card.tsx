@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { useCreateChallenge, useMyChallenges } from '@/features/challenges/api';
-import { defaultFirstSlot, pickFirstTrack, showFirstChallenge, slotLabel } from '@/features/challenges/first-challenge';
+import { defaultFirstSlot, firstChallengeMode, pickFirstTrack, slotLabel } from '@/features/challenges/first-challenge';
 import { type SuggestedRival, useSuggestedRivals } from '@/features/nearby/api';
 import { rivalReasonText } from '@/features/nearby/rival-reason';
+import { InviteButton } from '@/features/profile/components/invite-button';
 import { useTracks } from '@/features/tracks/api';
 import { colors, spacing } from '@/theme';
 import type { Profile } from '@/types/models';
@@ -27,8 +28,28 @@ export function FirstChallengeCard({ profile }: { profile: Profile }) {
   const [chosen, setChosen] = useState<SuggestedRival | null>(null);
 
   const list = rivals.data ?? [];
-  if (!showFirstChallenge({ matchesPlayed: profile.matches_played, openChallenges: challenges.data?.length, rivals: list.length })) {
-    return null;
+  const mode = firstChallengeMode({
+    matchesPlayed: profile.matches_played,
+    openChallenges: challenges.data?.length,
+    rivals: list.length,
+    rivalsLoaded: rivals.isSuccess,
+  });
+  if (!mode) return null;
+
+  // Personne de son niveau à proposer : on l'invite à faire venir un ami, son premier adversaire.
+  if (mode === 'invite') {
+    return (
+      <Card style={styles.card}>
+        <View style={styles.header}>
+          <Text variant="label" style={styles.kicker}>
+            Premier défi
+          </Text>
+          <Text variant="heading">Personne près de toi pour l’instant</Text>
+          <Text variant="caption">Invite un ami : dès qu’il a créé sa licence, tu peux le défier.</Text>
+        </View>
+        <InviteButton title="Inviter un ami" variant="primary" />
+      </Card>
+    );
   }
 
   const trackId = pickFirstTrack(profile.home_track_id, tracks.data);
@@ -77,6 +98,8 @@ export function FirstChallengeCard({ profile }: { profile: Profile }) {
           trailing={<Button title="Défier" style={styles.button} disabled={!trackId} onPress={() => setChosen(r)} />}
         />
       ))}
+
+      <InviteButton title="Ou invite un ami" variant="quiet" />
 
       <BottomSheet visible={!!chosen} onClose={() => setChosen(null)} title={`Défi à ${chosen?.username ?? ''}`}>
         <View style={styles.sheet}>

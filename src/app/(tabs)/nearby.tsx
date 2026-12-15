@@ -12,6 +12,7 @@ import { Text } from '@/components/ui/text';
 import { useApproxLocation, useNearbyPilots, useSearchPilots, useSuggestedRivals } from '@/features/nearby/api';
 import { rivalReasonText } from '@/features/nearby/rival-reason';
 import { useMyProfile } from '@/features/profile/api';
+import { InviteButton } from '@/features/profile/components/invite-button';
 import { SessionsBanner } from '@/features/sessions/components/sessions-banner';
 import { formatKm } from '@/lib/format';
 import { colors, radius as radii, spacing } from '@/theme';
@@ -116,7 +117,10 @@ export default function NearbyScreen() {
           {location.error ? <ErrorState error={location.error} /> : null}
           {pilots.error ? <ErrorState error={pilots.error} /> : null}
           {pilots.data?.length === 0 ? (
-            <EmptyState title="Personne en piste ici" message="Élargis le rayon ou cherche un ami par son pseudo." />
+            <>
+              <EmptyState title="Personne en piste ici" message="Élargis le rayon, cherche un ami par son pseudo ou invite-le." />
+              <InviteButton />
+            </>
           ) : null}
           {pilots.data?.map((p) => (
             <PilotRow
@@ -135,6 +139,7 @@ export default function NearbyScreen() {
               Seuls les pilotes visibles apparaissent ici. Les autres se trouvent par leur pseudo.
             </Text>
           ) : null}
+          {pilots.data && pilots.data.length > 0 ? <InviteButton variant="quiet" /> : null}
         </>
       )}
     </Screen>

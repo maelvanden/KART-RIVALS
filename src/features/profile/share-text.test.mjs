@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { duelShareText, eloShareText, withStoreLink } from './share-text.ts';
+import { duelShareText, eloShareText, inviteText, withStoreLink } from './share-text.ts';
 
 const h = (o) => ({ my_wins: 0, their_wins: 0, draws: 0, matches: 0, elo_net: 0, last_played_at: null, last_outcome: null, last_track: null, ...o });
 
@@ -23,4 +23,11 @@ test('le lien de la boutique n’est ajouté que s’il existe', () => {
   assert.equal(withStoreLink('Salut', null), 'Salut');
   assert.equal(withStoreLink('Salut', '  '), 'Salut');
   assert.equal(withStoreLink('Salut', 'https://apps.apple.com/app/x'), 'Salut\nhttps://apps.apple.com/app/x');
+});
+
+test('invitation : le pseudo permet de retrouver le pilote, et le lien suit s’il existe', () => {
+  const text = inviteText('Mael_44');
+  assert.match(text, /Kart Rivals/);
+  assert.match(text, /« Mael_44 »/);
+  assert.equal(withStoreLink(text, 'https://apps.apple.com/app/x'), `${text}\nhttps://apps.apple.com/app/x`);
 });
