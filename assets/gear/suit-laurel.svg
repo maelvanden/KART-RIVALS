@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">
+  <defs>
+    <clipPath id="clip-suit-laurel"><path d="M44 14 L76 14 L92 21 C99 24 102 30 103 37 L109 72 L95 75 L89 46 L88 64 L90 110 L64 110 L60 74 L56 110 L30 110 L32 64 L31 46 L25 75 L11 72 L17 37 C18 30 21 24 28 21 Z"/></clipPath>
+    <linearGradient id="light-suit-laurel" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="60" cy="112" rx="40" ry="5" fill="#000000" fill-opacity="0.35"/>
+  <g clip-path="url(#clip-suit-laurel)">
+    <rect x="0" y="0" width="120" height="120" fill="#0E3B2E"/>
+    <path d="M0 8 L60 30 L120 8 L120 15 L60 37 L0 15 Z" fill="#F2B630" fill-opacity="1"/><path d="M0 26 L60 48 L120 26 L120 33 L60 55 L0 33 Z" fill="#FFF1BF" fill-opacity="0.85"/><path d="M0 44 L60 66 L120 44 L120 51 L60 73 L0 51 Z" fill="#F2B630" fill-opacity="1"/><path d="M0 62 L60 84 L120 62 L120 69 L60 91 L0 69 Z" fill="#FFF1BF" fill-opacity="0.85"/><path d="M0 80 L60 102 L120 80 L120 87 L60 109 L0 87 Z" fill="#F2B630" fill-opacity="1"/><path d="M0 98 L60 120 L120 98 L120 105 L60 127 L0 105 Z" fill="#FFF1BF" fill-opacity="0.85"/><path d="M0 116 L60 138 L120 116 L120 123 L60 145 L0 123 Z" fill="#F2B630" fill-opacity="1"/>
+    <rect x="0" y="0" width="120" height="120" fill="url(#light-suit-laurel)"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"><path d="M44 14 L76 14 L92 21 C99 24 102 30 103 37 L109 72 L95 75 L89 46 L88 64 L90 110 L64 110 L60 74 L56 110 L30 110 L32 64 L31 46 L25 75 L11 72 L17 37 C18 30 21 24 28 21 Z"/></g>
+  
+      <path d="M48 14 L72 14 L68 22 L52 22 Z" fill="#0E0F12"/>
+      <path d="M60 22 L60 68" stroke="#000000" stroke-opacity="0.35" stroke-width="2"/>
+      <rect x="31" y="60" width="58" height="6" rx="2" fill="#000000" fill-opacity="0.25"/>
+      <rect x="11" y="68" width="14" height="6" rx="2" fill="#0E0F12"/>
+      <rect x="95" y="68" width="14" height="6" rx="2" fill="#0E0F12"/>
+      <path d="M31 46 L32 64 M89 46 L88 64" stroke="#000000" stroke-opacity="0.2" stroke-width="2"/>
+</svg>

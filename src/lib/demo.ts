@@ -1059,8 +1059,29 @@ export const demoGearCatalog: GearItem[] = (
     ['rib-neon', 'rib_protector', 'Protège-côtes Néon', 'rare', 350, null],
     ['rib-titan', 'rib_protector', 'Protège-côtes Titan', 'epic', 800, null],
     ['rib-legend', 'rib_protector', 'Protège-côtes Légende', 'legendary', 0, 'diamant'],
+    ['helmet-ice', 'helmet', 'Casque Glace', 'common', 150, null],
+    ['helmet-sunset', 'helmet', 'Casque Coucher de soleil', 'rare', 450, null],
+    ['helmet-laurel', 'helmet', 'Casque Laurier', 'legendary', 0, null],
+    ['suit-camo', 'suit', 'Combinaison Camouflage', 'common', 150, null],
+    ['suit-sunset', 'suit', 'Combinaison Coucher de soleil', 'rare', 450, null],
+    ['suit-laurel', 'suit', 'Combinaison Laurier', 'legendary', 0, null],
+    ['gloves-ice', 'gloves', 'Gants Glace', 'common', 100, null],
+    ['gloves-sunset', 'gloves', 'Gants Coucher de soleil', 'rare', 300, null],
+    ['shoes-camo', 'shoes', 'Bottines Camouflage', 'common', 100, null],
+    ['shoes-sunset', 'shoes', 'Bottines Coucher de soleil', 'rare', 300, null],
+    ['rib-ice', 'rib_protector', 'Protège-côtes Glace', 'common', 120, null],
+    ['rib-camo', 'rib_protector', 'Protège-côtes Camouflage', 'rare', 350, null],
   ] as const
-).map(([id, slot, name, rarity, price, unlock_rank], sort) => ({ id, slot, name, rarity, price, unlock_rank, sort }));
+).map(([id, slot, name, rarity, price, unlock_rank], sort) => ({
+  id,
+  slot,
+  name,
+  rarity,
+  price,
+  unlock_rank,
+  sort,
+  reward_text: id === 'helmet-laurel' ? "Termine dans les 3 premiers d'une saison." : id === 'suit-laurel' ? "Termine n°1 d'une saison." : null,
+}));
 
 /** Solde du pilote démo (modifié en place par les achats). */
 export const demoWallet = { points: 640 };
@@ -1073,8 +1094,8 @@ const demoGarages: Record<string, Garage> = {
     equipped: { helmet: 'helmet-inferno', suit: 'suit-carbon', gloves: 'gloves-inferno', shoes: 'shoes-carbon', rib_protector: 'rib-titan' },
   },
   p3: {
-    owned: ['helmet-crown', 'gloves-gold', 'suit-thunder'],
-    equipped: { helmet: 'helmet-crown', gloves: 'gloves-gold', suit: 'suit-thunder' },
+    owned: ['helmet-crown', 'gloves-gold', 'suit-thunder', 'helmet-laurel'],
+    equipped: { helmet: 'helmet-laurel', gloves: 'gloves-gold', suit: 'suit-thunder' },
   },
 };
 
@@ -1087,6 +1108,7 @@ export function demoBuyGearItem(profileId: string, item: GearItem) {
   const garage = demoGarageFor(profileId);
   const me = demoPilot(profileId);
   if (item.rarity === 'starter' || garage.owned.includes(item.id)) throw new Error('ALREADY_OWNED');
+  if (item.reward_text) throw new Error('REWARD_ONLY');
   if (item.unlock_rank && me && !rankAtLeast(me.rank, item.unlock_rank)) throw new Error('RANK_REQUIRED');
   if (demoWallet.points < item.price) throw new Error('NOT_ENOUGH_POINTS');
   demoWallet.points = demoWallet.points - item.price;
