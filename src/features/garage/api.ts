@@ -12,10 +12,11 @@ export function useGearCatalog() {
     staleTime: 10 * 60_000,
     queryFn: async (): Promise<GearItem[]> => {
       if (isDemoMode) return demoGearCatalog;
-      const { data, error } = await supabase
-        .from('gear_items')
-        .select('id, slot, name, rarity, price, unlock_rank, sort')
-        .order('sort');
+      const columns = 'id, slot, name, rarity, price, unlock_rank, sort';
+      // reward_text n'existe qu'après la migration des collections : sans elle, on relit le catalogue sans cette colonne.
+      const withRewards = await supabase.from('gear_items').select(`${columns}, reward_text`).order('sort');
+      if (!withRewards.error) return withRewards.data as GearItem[];
+      const { data, error } = await supabase.from('gear_items').select(columns).order('sort');
       if (error) throw error;
       return data as GearItem[];
     },

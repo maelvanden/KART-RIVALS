@@ -34,11 +34,13 @@ type Status =
   | { kind: 'equipped' }
   | { kind: 'owned' }
   | { kind: 'claim' }
+  | { kind: 'reward'; text: string }
   | { kind: 'locked'; rank: RankTier }
   | { kind: 'buy'; missing: number };
 
 function statusOf(item: GearItem, garage: Garage, points: number, rank: RankTier): Status {
   if (isOwned(item, garage)) return { kind: isEquipped(item, garage) ? 'equipped' : 'owned' };
+  if (item.reward_text) return { kind: 'reward', text: item.reward_text };
   if (item.unlock_rank && !rankAtLeast(rank, item.unlock_rank)) return { kind: 'locked', rank: item.unlock_rank };
   if (item.price === 0) return { kind: 'claim' };
   return { kind: 'buy', missing: Math.max(0, item.price - points) };
@@ -132,6 +134,13 @@ function StatusLine({ item, status }: { item: GearItem; status: Status }) {
         <View style={styles.statusRow}>
           <Icon name={icons.gift} size={14} color={colors.orange} />
           <Text style={[styles.status, { color: colors.orange }]}>À récupérer</Text>
+        </View>
+      );
+    case 'reward':
+      return (
+        <View style={styles.statusRow}>
+          <Icon name={icons.trophy} size={14} color={rarityMeta[item.rarity].color} />
+          <Text style={[styles.status, { color: rarityMeta[item.rarity].color }]}>Récompense de saison</Text>
         </View>
       );
     case 'locked':
@@ -228,6 +237,9 @@ function ItemSheet({
         break;
       case 'claim':
         action = { title: 'Récupérer ma récompense', onPress: onBuy, hint: 'Offert pour ton rang : il est à toi !' };
+        break;
+      case 'reward':
+        action = { title: 'Récompense de saison', hint: status.text };
         break;
       case 'locked':
         action = {

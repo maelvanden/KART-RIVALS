@@ -18,6 +18,10 @@ const NEON = { base: '#1B1E26', secondary: '#DEFF00', accent: '#DEFF00', pattern
 const THUNDER = { base: '#1D3B8F', secondary: '#5AA9FF', accent: '#FFC83D', pattern: 'bolt' };
 const INFERNO = { base: '#1A1A1C', secondary: '#FF6B1A', accent: '#FFC83D', pattern: 'flame' };
 const CARBON = { base: '#2B2E34', secondary: '#16181B', accent: '#FF6B1A', pattern: 'carbon' };
+const ICE = { base: '#EAF6FF', secondary: '#5ED3FF', accent: '#1B6FB5', pattern: 'stripe' };
+const SUNSET = { base: '#4B1F7A', secondary: '#FF7A59', accent: '#FFC83D', pattern: 'wave' };
+const CAMO = { base: '#3E4A2F', secondary: '#6B7B4A', accent: '#1F2618', pattern: 'camo' };
+const LAUREL = { base: '#0E3B2E', secondary: '#F2B630', accent: '#FFF1BF', pattern: 'chevron' };
 const GOLD = { base: '#F2B630', secondary: '#9C6B0E', accent: '#FFF1BF', pattern: 'checker' };
 
 const ITEMS = {
@@ -27,6 +31,9 @@ const ITEMS = {
   'helmet-thunder': THUNDER,
   'helmet-inferno': INFERNO,
   'helmet-crown': GOLD,
+  'helmet-ice': ICE,
+  'helmet-sunset': SUNSET,
+  'helmet-laurel': LAUREL,
 
   'suit-rental': { ...RENTAL, base: '#56627A', secondary: '#3B4456' },
   'suit-classic': { base: '#D7263D', secondary: '#F2F4F7', accent: '#F2F4F7', pattern: 'stripe' },
@@ -34,24 +41,33 @@ const ITEMS = {
   'suit-thunder': THUNDER,
   'suit-carbon': CARBON,
   'suit-champion': { base: '#F2F4F7', secondary: '#C9961F', accent: '#F2B630', pattern: 'checker' },
+  'suit-camo': CAMO,
+  'suit-sunset': SUNSET,
+  'suit-laurel': LAUREL,
 
   'gloves-rental': RENTAL,
   'gloves-grip': { base: '#F2F4F7', secondary: '#1C1F25', accent: '#1C1F25', pattern: 'stripe' },
   'gloves-neon': NEON,
   'gloves-inferno': INFERNO,
   'gloves-gold': GOLD,
+  'gloves-ice': ICE,
+  'gloves-sunset': SUNSET,
 
   'shoes-rental': RENTAL,
   'shoes-sprint': { base: '#D7263D', secondary: '#F2F4F7', accent: '#F2F4F7', pattern: 'stripe' },
   'shoes-neon': NEON,
   'shoes-thunder': THUNDER,
   'shoes-carbon': CARBON,
+  'shoes-camo': CAMO,
+  'shoes-sunset': SUNSET,
 
   'rib-rental': RENTAL,
   'rib-shield': { base: '#1C1F25', secondary: '#F2F4F7', accent: '#F2F4F7', pattern: 'stripe' },
   'rib-neon': NEON,
   'rib-titan': CARBON,
   'rib-legend': { base: '#FF6B1A', secondary: '#7A2600', accent: '#FFC83D', pattern: 'flame' },
+  'rib-ice': ICE,
+  'rib-camo': CAMO,
 };
 
 // ---------- Silhouettes (viewBox 0 0 120 120) ----------
@@ -143,6 +159,20 @@ function pattern(p, { secondary, accent }) {
       for (let x = -120; x < 120; x += 6) out += `<path d="M${x} 120 L${x + 120} 0" stroke="${secondary}" stroke-width="2.2"/>`;
       return `${out}<rect x="0" y="70" width="120" height="6" fill="${accent}"/>`;
     }
+    case 'wave':
+      return `<path d="M0 50 C20 38 40 62 60 50 C80 38 100 62 120 50 L120 120 L0 120 Z" fill="${secondary}"/>
+        <path d="M0 74 C20 62 40 86 60 74 C80 62 100 86 120 74 L120 120 L0 120 Z" fill="${accent}"/>
+        <path d="M0 98 C20 86 40 110 60 98 C80 86 100 110 120 98 L120 120 L0 120 Z" fill="${secondary}" fill-opacity="0.8"/>`;
+    case 'camo':
+      return `<ellipse cx="30" cy="30" rx="22" ry="14" fill="${secondary}"/><ellipse cx="86" cy="22" rx="20" ry="12" fill="${accent}"/>
+        <ellipse cx="62" cy="58" rx="24" ry="13" fill="${accent}"/><ellipse cx="22" cy="72" rx="18" ry="12" fill="${secondary}"/>
+        <ellipse cx="96" cy="70" rx="22" ry="13" fill="${secondary}"/><ellipse cx="50" cy="96" rx="22" ry="12" fill="${accent}"/>
+        <ellipse cx="102" cy="104" rx="16" ry="10" fill="${secondary}"/>`;
+    case 'chevron': {
+      let out = '';
+      for (let y = 8; y < 130; y += 18) out += `<path d="M0 ${y} L60 ${y + 22} L120 ${y} L120 ${y + 7} L60 ${y + 29} L0 ${y + 7} Z" fill="${y % 36 === 8 ? secondary : accent}" fill-opacity="${y % 36 === 8 ? 1 : 0.85}"/>`;
+      return out;
+    }
     case 'worn':
       return `<circle cx="38" cy="40" r="9" fill="${accent}" fill-opacity="0.35"/><circle cx="84" cy="82" r="12" fill="${secondary}" fill-opacity="0.5"/>
         <path d="M26 70 L44 64 M70 30 L86 36" stroke="${secondary}" stroke-width="2" stroke-linecap="round"/>
@@ -152,7 +182,7 @@ function pattern(p, { secondary, accent }) {
   }
 }
 
-function svg(id, spec) {
+function svg(id, spec, { shadow = true } = {}) {
   const shape = SHAPES[SLOT_OF(id)];
   const clip = `clip-${id}`;
   const dark = '#0E0F12';
@@ -166,7 +196,7 @@ function svg(id, spec) {
       <stop offset="1" stop-color="#000000" stop-opacity="0.35"/>
     </linearGradient>
   </defs>
-  <ellipse cx="60" cy="112" rx="40" ry="5" fill="#000000" fill-opacity="0.35"/>
+  ${shadow ? '<ellipse cx="60" cy="112" rx="40" ry="5" fill="#000000" fill-opacity="0.35"/>' : ''}
   <g clip-path="url(#${clip})">
     <rect x="0" y="0" width="120" height="120" fill="${spec.base}"/>
     ${pattern(spec.pattern, spec)}
@@ -181,10 +211,18 @@ function svg(id, spec) {
 const outDir = join(root, 'assets/gear');
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
-for (const [id, spec] of Object.entries(ITEMS)) writeFileSync(join(outDir, `${id}.svg`), svg(id, spec));
+// Variante sans ombre au sol (assets/gear/flat) : sert à superposer les cinq équipements sur le pilote.
+mkdirSync(join(outDir, 'flat'));
+for (const [id, spec] of Object.entries(ITEMS)) {
+  writeFileSync(join(outDir, `${id}.svg`), svg(id, spec));
+  writeFileSync(join(outDir, 'flat', `${id}.svg`), svg(id, spec, { shadow: false }));
+}
 
 const map = Object.keys(ITEMS)
   .map((id) => `  '${id}': require('../../../assets/gear/${id}.svg'),`)
+  .join('\n');
+const flatMap = Object.keys(ITEMS)
+  .map((id) => `  '${id}': require('../../../assets/gear/flat/${id}.svg'),`)
   .join('\n');
 writeFileSync(
   join(root, 'src/features/garage/art.ts'),
@@ -193,6 +231,11 @@ import type { ImageSource } from 'expo-image';
 
 export const gearArt: Record<string, ImageSource> = {
 ${map}
+};
+
+/** Mêmes visuels sans ombre au sol, pour les superposer sur le pilote. */
+export const gearArtFlat: Record<string, ImageSource> = {
+${flatMap}
 };
 `,
 );

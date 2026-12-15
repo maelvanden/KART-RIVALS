@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultFirstSlot, pickFirstTrack, showFirstChallenge, slotLabel } from './first-challenge.ts';
+import { defaultFirstSlot, pickFirstTrack, firstChallengeMode, slotLabel } from './first-challenge.ts';
 
 test('créneau par défaut : demain à 19 h, quelle que soit l’heure d’aujourd’hui', () => {
   for (const now of [new Date(2026, 11, 14, 0, 5), new Date(2026, 11, 14, 23, 59)]) {
@@ -29,10 +29,12 @@ test('circuit : le favori s’il est connu, sinon le premier ; rien sans circuit
   assert.equal(pickFirstTrack('a', undefined), null);
 });
 
-test('affichage : seulement un pilote sans match ni défi, avec des rivaux à proposer', () => {
-  assert.equal(showFirstChallenge({ matchesPlayed: 0, openChallenges: 0, rivals: 3 }), true);
-  assert.equal(showFirstChallenge({ matchesPlayed: 1, openChallenges: 0, rivals: 3 }), false);
-  assert.equal(showFirstChallenge({ matchesPlayed: 0, openChallenges: 1, rivals: 3 }), false);
-  assert.equal(showFirstChallenge({ matchesPlayed: 0, openChallenges: undefined, rivals: 3 }), false, 'défis pas encore chargés');
-  assert.equal(showFirstChallenge({ matchesPlayed: 0, openChallenges: 0, rivals: 0 }), false);
+test('affichage : rivaux, invitation ou rien', () => {
+  const base = { matchesPlayed: 0, openChallenges: 0, rivals: 3, rivalsLoaded: true };
+  assert.equal(firstChallengeMode(base), 'rivals');
+  assert.equal(firstChallengeMode({ ...base, rivals: 0 }), 'invite');
+  assert.equal(firstChallengeMode({ ...base, matchesPlayed: 1 }), null);
+  assert.equal(firstChallengeMode({ ...base, openChallenges: 1 }), null);
+  assert.equal(firstChallengeMode({ ...base, openChallenges: undefined }), null, 'défis pas encore chargés');
+  assert.equal(firstChallengeMode({ ...base, rivals: 0, rivalsLoaded: false }), null, 'rivaux pas encore chargés');
 });

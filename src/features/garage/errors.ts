@@ -4,6 +4,7 @@ const messages: Record<string, string> = {
   RANK_REQUIRED: "Ton rang n'est pas encore assez élevé pour débloquer cet objet.",
   ALREADY_OWNED: 'Cet objet est déjà dans ton garage.',
   NOT_OWNED: "Cet objet n'est pas encore dans ton garage.",
+  REWARD_ONLY: 'Cet objet est une récompense : il se gagne, il ne s’achète pas.',
   ITEM_NOT_FOUND: "Cet objet n'existe plus dans la boutique.",
 };
 

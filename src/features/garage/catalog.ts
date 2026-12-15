@@ -15,6 +15,8 @@ export type GearItem = {
   /** Rang requis : récompense gratuite si price = 0, sinon condition d'achat. */
   unlock_rank: RankTier | null;
   sort: number;
+  /** Objet de récompense : ne s'achète pas, ne se réclame pas. Le texte dit comment le gagner (absent sur une base pas à jour). */
+  reward_text?: string | null;
 };
 
 /** Collection et équipement d'un pilote. Un slot absent de `equipped` = équipement de location. */

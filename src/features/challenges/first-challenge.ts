@@ -24,7 +24,19 @@ export function pickFirstTrack(homeTrackId: string | null | undefined, tracks: {
   return tracks.find((t) => t.id === homeTrackId)?.id ?? tracks[0].id;
 }
 
-/** Le guide ne s'affiche qu'à un pilote qui n'a encore joué aucun match ni aucun défi en cours, et seulement s'il y a des rivaux à lui proposer. */
-export function showFirstChallenge(input: { matchesPlayed: number; openChallenges: number | undefined; rivals: number }): boolean {
-  return input.matchesPlayed === 0 && input.openChallenges === 0 && input.rivals > 0;
+/**
+ * Ce que le guide du premier défi affiche à l'accueil :
+ *  - 'rivals' : des rivaux à défier ;
+ *  - 'invite' : personne à proposer (aucun pilote de son niveau près de lui) : on l'invite à faire venir un ami ;
+ *  - null : rien (pilote déjà lancé, ou données pas encore chargées : pas de clignotement).
+ * Le guide ne concerne qu'un pilote sans match ni défi en cours.
+ */
+export function firstChallengeMode(input: {
+  matchesPlayed: number;
+  openChallenges: number | undefined;
+  rivals: number;
+  rivalsLoaded: boolean;
+}): 'rivals' | 'invite' | null {
+  if (input.matchesPlayed !== 0 || input.openChallenges !== 0 || !input.rivalsLoaded) return null;
+  return input.rivals > 0 ? 'rivals' : 'invite';
 }

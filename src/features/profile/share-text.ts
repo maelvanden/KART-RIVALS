@@ -21,3 +21,8 @@ export function duelShareText(h2h: HeadToHead, rival: string): string | null {
 export function eloShareText(s: EloSummary, periodLabel: string): string {
   return `📈 ${signed(s.net)} ELO sur ${periodLabel.toLowerCase()} (${s.matches} match${s.matches > 1 ? 's' : ''}) : je suis à ${s.current}, record ${s.peak}. Kart Rivals`;
 }
+
+/** Invitation d'un ami : son pseudo permet de me retrouver dans l'onglet Pilotes une fois l'app installée. */
+export function inviteText(username: string): string {
+  return `🏁 Viens me défier sur Kart Rivals ! Crée ta licence, puis cherche « ${username} » dans l'onglet Pilotes : on voit qui est le plus rapide sur la piste.`;
+}
