@@ -190,29 +190,79 @@ function poseSeated(r: Rig) {
 }
 
 // ---------------------------------------------------------------- Kart
-function wheel(radius: number, width: number, cfg: AvatarConfig, slick = true) {
+/** Pneu rebondi façon kart d'arcade (profil tourné), jante sombre à 5 branches, liseré de couleur sur le flanc. */
+function wheel(radius: number, width: number, cfg: AvatarConfig, _slick = true) {
   const g = new THREE.Group();
-  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 40), rubber());
-  tire.rotation.z = Math.PI / 2;
-  const sidewall = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.93, radius * 0.1, 10, 40), rubber());
-  const rimMat = paint(slick ? '#D7A63A' : '#9AA3B2', { metalness: 0.8, roughness: 0.3, clearcoat: 0.2 });
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.58, radius * 0.58, width + 0.03, 24), rimMat);
-  rim.rotation.z = Math.PI / 2;
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, width + 0.08, 12), metal('#C9CED8'));
-  hub.rotation.z = Math.PI / 2;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.6, 0.012, 6, 40), glowMat(cfg.glow, 1.2));
-  ring.rotation.y = Math.PI / 2;
-  const sides = [width / 2, -width / 2];
-  g.add(tire, rim, hub);
-  for (const sx of sides) {
-    const s1 = sidewall.clone();
-    s1.rotation.y = Math.PI / 2;
-    s1.position.x = sx;
-    g.add(s1);
-    const r1 = ring.clone();
-    r1.position.x = sx * 1.02;
-    g.add(r1);
+  const hw = width / 2;
+  const prof: THREE.Vector2[] = [];
+  const bevel = Math.min(hw * 0.7, radius * 0.25);
+  prof.push(new THREE.Vector2(radius * 0.55, -hw));
+  prof.push(new THREE.Vector2(radius - bevel * 1.1, -hw));
+  for (let i = 0; i <= 8; i++) {
+    const a = (i / 8) * (Math.PI / 2);
+    prof.push(new THREE.Vector2(radius - bevel + Math.sin(a) * bevel, -hw + bevel - Math.cos(a) * bevel));
   }
+  for (let i = 0; i <= 8; i++) {
+    const a = (i / 8) * (Math.PI / 2);
+    prof.push(new THREE.Vector2(radius - bevel + Math.cos(a) * bevel, hw - bevel + Math.sin(a) * bevel));
+  }
+  prof.push(new THREE.Vector2(radius - bevel * 1.1, hw));
+  prof.push(new THREE.Vector2(radius * 0.55, hw));
+  const tire = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), rubber());
+  tire.rotation.z = Math.PI / 2;
+  g.add(tire);
+  // Bande de roulement : rainures.
+  for (const k of [-0.5, 0, 0.5]) {
+    const groove = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.005, 0.012, 6, 48), mesh(new THREE.BufferGeometry(), black0()).material);
+    groove.rotation.y = Math.PI / 2;
+    groove.position.x = k * hw * 0.9;
+    g.add(groove);
+  }
+  const rimMat = paint('#20242D', { metalness: 0.6, roughness: 0.3, clearcoat: 0.6 });
+  const accent = paint(cfg.kartAccent, { clearcoat: 0.7, roughness: 0.3 });
+  for (const sx of [-1, 1]) {
+    const face = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.56, radius * 0.56, 0.03, 32), rimMat);
+    face.rotation.z = Math.PI / 2;
+    face.position.x = sx * (hw + 0.005);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.56, 0.028, 8, 40), accent);
+    lip.rotation.y = Math.PI / 2;
+    lip.position.x = sx * (hw + 0.012);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.16, radius * 0.16, 0.06, 16), metal('#D5DAE3', 0.25));
+    hub.rotation.z = Math.PI / 2;
+    hub.position.x = sx * (hw + 0.03);
+    g.add(face, lip, hub);
+    for (let i = 0; i < 5; i++) {
+      const sp = box(0.025, radius * 0.4, radius * 0.1, metal('#B3BAC6', 0.3), sx * (hw + 0.025), 0, 0);
+      const holder = new THREE.Group();
+      holder.add(sp);
+      sp.position.set(sx * (hw + 0.025), radius * 0.28, 0);
+      holder.rotation.x = (i / 5) * Math.PI * 2;
+      g.add(holder);
+    }
+    const sidewall = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.78, 0.016, 6, 48), accent);
+    sidewall.rotation.y = Math.PI / 2;
+    sidewall.position.x = sx * (hw - 0.012);
+    g.add(sidewall);
+  }
+  return g;
+}
+const black0 = () => new THREE.MeshStandardMaterial({ color: '#07080A', roughness: 1 });
+
+/** Ressort hélicoïdal visible (suspension), avec amortisseur chromé au centre. */
+class HelixCurve extends THREE.Curve<THREE.Vector3> {
+  constructor(private r: number, private h: number, private turns: number) {
+    super();
+  }
+  getPoint(t: number, target = new THREE.Vector3()) {
+    const a = t * this.turns * Math.PI * 2;
+    return target.set(Math.cos(a) * this.r, t * this.h, Math.sin(a) * this.r);
+  }
+}
+function spring(h: number, color: string) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new HelixCurve(0.11, h, 6), 140, 0.028, 8), paint(color, { clearcoat: 0.6, roughness: 0.35 })));
+  g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, h * 1.05, 10), metal('#D0D5DE', 0.2), 0, h / 2, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 16), metal('#4B515D', 0.4), 0, 0, 0), mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 16), metal('#4B515D', 0.4), 0, h, 0));
   return g;
 }
 
@@ -265,127 +315,112 @@ function shellSurface(length: number, halfWidth: (v: number) => number, height: 
   return me;
 }
 
-/** Kart de compétition : châssis tubulaire, carénage avant galbé, pontons, moteur, siège, volant, slicks. Roues au sol (y = 0). */
+/** Kart d'arcade (carrosserie galbée, gros pneus, ressorts apparents, arceau). Roues au sol (y = 0), nez vers +z. */
 function kart(cfg: AvatarConfig) {
   const g = new THREE.Group();
-  const body = paint(cfg.kartBody, { clearcoat: 1, clearcoatRoughness: 0.12, roughness: 0.22 });
-  const white = paint('#F2F4F8', { clearcoat: 0.8, roughness: 0.25 });
-  const trim = paint(cfg.kartAccent, { clearcoat: 0.5, roughness: 0.35 });
-  const frame = paint(cfg.kartAccent, { metalness: 0.35, roughness: 0.3, clearcoat: 0.6 });
-  const black = paint('#0F1115', { roughness: 0.5, clearcoat: 0.3 });
-  const steel = metal('#C2C8D2', 0.22);
-  const alu = metal('#8E96A3', 0.4);
-  const y = 0.3;
-  // --- Châssis tubulaire (symétrique).
-  const tube = (a: THREE.Vector3, b: THREE.Vector3, r = 0.042) => g.add(rod(a, b, r, frame));
+  const body = paint(cfg.kartBody, { clearcoat: 1, clearcoatRoughness: 0.1, roughness: 0.2 });
+  const white = paint('#F4F6FA', { clearcoat: 1, roughness: 0.2 });
+  const accent = paint(cfg.kartAccent, { clearcoat: 0.8, roughness: 0.25 });
+  const dark = paint('#14171D', { roughness: 0.45, clearcoat: 0.4 });
+  const steel = metal('#C9CEDA', 0.2);
+  const springColor = cfg.glow;
+  // --- Soubassement et pare-chocs avant.
+  g.add(mesh(new THREE.BoxGeometry(1.9, 0.14, 3.3), dark, 0, 0.42, 0.1));
+  const bumper = ball(1.0, body, 0, 0.5, 2.35, 1.0, 0.36, 0.42);
+  g.add(bumper);
+  for (const s of [-1, 0, 1]) g.add(box(0.28, 0.07, 0.05, dark, s * 0.36, 0.5, 2.74)); // prises d'air
   for (const s of [-1, 1]) {
-    tube(v(s * 0.8, y, -1.55), v(s * 0.8, y, 1.35));
-    tube(v(s * 0.8, y, 1.35), v(s * 0.4, y + 0.04, 2.2));
-    tube(v(s * 0.8, y + 0.28, -1.0), v(s * 0.8, y + 0.28, 0.5), 0.032);
-    tube(v(s * 0.8, y, -1.0), v(s * 0.8, y + 0.28, -1.0), 0.03);
-    tube(v(s * 0.8, y, 0.5), v(s * 0.8, y + 0.28, 0.5), 0.03);
-    tube(v(s * 0.55, y, 1.0), v(s * 0.3, y + 0.62, 0.78));
+    const lamp = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 20), glowMat('#FFF3C4', 1.6), s * 0.62, 0.62, 2.7);
+    lamp.rotation.x = Math.PI / 2;
+    g.add(lamp);
   }
-  tube(v(-0.4, y + 0.04, 2.2), v(0.4, y + 0.04, 2.2));
-  for (const z of [-1.55, -0.5, 0.2, 1.35]) tube(v(-0.8, y, z), v(0.8, y, z));
-  g.add(box(1.5, 0.04, 2.7, black, 0, y + 0.04, -0.1)); // plancher
-  // --- Siège coque, dossier incliné, ailes latérales.
-  const seatMat = paint('#2C313C', { roughness: 0.5, clearcoat: 0.3 });
-  g.add(box(0.9, 0.08, 0.85, seatMat, 0, y + 0.18, -0.62));
-  const back = box(0.95, 0.95, 0.09, seatMat, 0, y + 0.7, -1.1);
-  back.rotation.x = -0.3;
-  g.add(back);
+  // --- Capot galbé + double bande de course.
+  const hood = shellSurface(1.9, (t) => 0.82 - 0.3 * t * t, (t) => 0.58 - 0.26 * t, body, 0.3);
+  hood.position.set(0, 0.48, 0.65);
+  g.add(hood);
   for (const s of [-1, 1]) {
-    const wing = box(0.09, 0.5, 0.75, seatMat, s * 0.5, y + 0.48, -0.75);
-    wing.rotation.z = s * -0.1;
-    g.add(wing);
+    const band = shellSurface(1.86, (t) => 0.07, (t) => 0.585 - 0.26 * t, white, 0.3);
+    band.position.set(s * 0.17, 0.485, 0.65);
+    g.add(band);
   }
-  g.add(box(0.1, 0.55, 0.06, black, 0, y + 0.35, -1.35)); // fixation du dossier
-  // --- Moteur (côté droit) : cylindre à ailettes, pot, boîte d'embrayage, radiateur.
-  const cyl = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.38, 20), alu, 0.62, y + 0.45, -1.1);
-  cyl.rotation.z = 0.25;
-  g.add(cyl);
-  for (let i = 0; i < 6; i++) {
-    const fin = mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 20), alu, 0.62 + i * 0.012, y + 0.3 + i * 0.065, -1.1);
-    fin.rotation.z = 0.25;
-    g.add(fin);
-  }
-  g.add(box(0.34, 0.3, 0.42, metal('#59606C', 0.5), 0.62, y + 0.2, -1.1), box(0.2, 0.22, 0.3, black, 0.5, y + 0.3, -0.7));
-  g.add(rod(v(0.62, y + 0.6, -1.05), v(0.3, y + 0.9, -1.55), 0.04, steel), rod(v(0.3, y + 0.9, -1.55), v(0.3, y + 0.55, -1.8), 0.075, steel)); // pot d'échappement
-  g.add(box(0.5, 0.32, 0.05, black, -0.55, y + 0.5, -1.45)); // radiateur
-  for (let i = 0; i < 5; i++) g.add(box(0.5, 0.012, 0.055, steel, -0.55, y + 0.4 + i * 0.06, -1.45));
-  // --- Essieu arrière, disque de frein, couronne de chaîne.
-  g.add(rod(v(-1.45, 0.5, -1.4), v(1.45, 0.5, -1.4), 0.05, steel));
-  const disc = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 28), steel, -0.35, 0.5, -1.4);
-  disc.rotation.z = Math.PI / 2;
-  g.add(disc);
-  // --- Pare-chocs : avant (tubes noirs), arrière.
-  const bf = [v(-1.1, y + 0.26, 1.7), v(-0.95, y + 0.26, 2.35), v(0.95, y + 0.26, 2.35), v(1.1, y + 0.26, 1.7)];
-  for (let i = 0; i < 3; i++) g.add(rod(bf[i], bf[i + 1], 0.05, black));
-  g.add(rod(v(-1.1, y + 0.26, 1.7), v(-1.12, y + 0.26, 0.8), 0.05, black), rod(v(1.1, y + 0.26, 1.7), v(1.12, y + 0.26, 0.8), 0.05, black));
-  g.add(rod(v(-1.3, y + 0.28, -1.95), v(1.3, y + 0.28, -1.95), 0.06, black), rod(v(-1.3, y + 0.28, -1.95), v(-1.3, y + 0.28, -1.5), 0.05, black), rod(v(1.3, y + 0.28, -1.95), v(1.3, y + 0.28, -1.5), 0.05, black));
-  // --- Carénage avant galbé : nez + ailes latérales relevées (comme un vrai kart).
-  const nose = shellSurface(1.6, (t) => 0.62 + 0.28 * Math.sin(Math.min(1, t * 1.4) * Math.PI * 0.6) - 0.34 * t * t, (t) => 0.5 - 0.3 * t, body, 0.3);
-  nose.position.set(0, y + 0.42, 1.0);
-  nose.rotation.x = -0.05;
-  g.add(nose);
-  const bandMat = paint('#F2F4F8', { clearcoat: 1, roughness: 0.2 });
-  const stripe = shellSurface(1.55, (t) => 0.1 + 0.02 * t, (t) => 0.505 - 0.3 * t, bandMat, 0.3);
-  stripe.position.set(0, y + 0.425, 1.0);
-  stripe.rotation.x = -0.05;
-  g.add(stripe);
-  const vent = box(0.34, 0.03, 0.4, black, 0, y + 0.9, 1.45);
-  vent.rotation.x = -0.35;
-  g.add(vent);
-  for (const s of [-1, 1]) {
-    const flare = box(0.07, 0.34, 0.85, body, s * 1.2, y + 0.4, 2.05);
-    flare.rotation.set(0.1, s * -0.35, s * 0.18);
-    g.add(flare, box(0.075, 0.05, 0.85, trim, s * 1.2, y + 0.58, 2.05));
-  }
-  g.children[g.children.length - 1].rotation.copy(g.children[g.children.length - 2].rotation);
-  // --- Plaque numéro avant (disque jaune + chiffres).
-  const plate = new THREE.Group();
-  plate.add(mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.02, 32), paint('#FFD84A', { clearcoat: 0.3 }), 0, 0, 0));
-  const dg = digits(cfg.number, '#15171C', 0.36);
+  const cap = new THREE.Group();
+  cap.add(mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.025, 32), paint('#FFD84A', { clearcoat: 0.4 }), 0, 0, 0));
+  const dg = digits(cfg.number, '#15171C', 0.3);
   dg.rotation.x = -Math.PI / 2;
-  dg.position.y = 0.013;
-  plate.add(dg);
-  plate.position.set(0, y + 0.88, 1.58);
-  plate.rotation.x = -0.45;
-  g.add(plate);
-  // --- Pontons latéraux : galbés, bande blanche, plaque de numéro sur le flanc.
+  dg.position.y = 0.014;
+  cap.add(dg);
+  cap.position.set(0, 1.0, 1.62);
+  cap.rotation.x = -0.42;
+  g.add(cap);
+  // --- Pontons bombés entre les roues + liseré.
   for (const s of [-1, 1]) {
-    const pod = shellSurface(1.9, (t) => 0.2 + 0.14 * Math.sin(t * Math.PI), (t) => 0.2 + 0.1 * Math.sin(t * Math.PI), body, 0.2);
-    pod.position.set(s * 1.1, y + 0.1, -0.5);
-    pod.scale.set(1.0, 1.15, 1);
+    const pod = shellSurface(2.0, (t) => 0.3 + 0.12 * Math.sin(t * Math.PI), (t) => 0.38 + 0.14 * Math.sin(t * Math.PI), body, 0.2);
+    pod.position.set(s * 1.0, 0.45, -0.85);
     g.add(pod);
-    g.add(box(0.03, 0.12, 1.2, white, s * 1.27, y + 0.3, 0.05), box(0.035, 0.03, 1.5, trim, s * 1.28, y + 0.2, 0.0));
-    const sidePlate = new THREE.Group();
-    sidePlate.add(mesh(new THREE.CircleGeometry(0.26, 28), paint('#FFD84A', { clearcoat: 0.3 }), 0, 0, 0));
-    const dg2 = digits(cfg.number, '#15171C', 0.3);
-    dg2.position.z = 0.005;
-    sidePlate.add(dg2);
-    sidePlate.position.set(s * 1.3, y + 0.35, -0.3);
-    sidePlate.rotation.y = s * Math.PI / 2;
-    g.add(sidePlate);
+    g.add(box(0.04, 0.07, 1.5, accent, s * 1.3, 0.62, -0.1), box(0.04, 0.05, 1.0, white, s * 1.31, 0.8, -0.1));
+    const sp = new THREE.Group();
+    sp.add(mesh(new THREE.CircleGeometry(0.22, 28), paint('#FFD84A', { clearcoat: 0.3 })));
+    const d2 = digits(cfg.number, '#15171C', 0.26);
+    d2.position.z = 0.004;
+    sp.add(d2);
+    sp.position.set(s * 1.33, 0.78, -0.55);
+    sp.rotation.y = s * Math.PI / 2;
+    g.add(sp);
   }
-  // --- Direction : colonne, volant à méplat, boutons.
-  g.add(rod(v(0, y + 0.3, 1.05), v(0, y + 1.42, 0.3), 0.034, steel));
-  const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.036, 10, 32), rubber());
-  wheelRim.scale.set(1.2, 0.8, 1);
-  wheelRim.position.set(0, y + 1.47, 0.24);
-  wheelRim.rotation.x = Math.PI / 2 - 1.0;
-  g.add(wheelRim);
-  g.add(rod(v(-0.3, y + 1.44, 0.26), v(0.3, y + 1.44, 0.26), 0.028, black), box(0.12, 0.04, 0.1, trim, 0, y + 1.5, 0.18));
-  g.add(box(0.2, 0.26, 0.04, black, -0.22, y + 0.22, 1.7), box(0.2, 0.26, 0.04, black, 0.22, y + 0.22, 1.7)); // pédales
-  // --- Roues : slicks arrière larges, avant plus fines, jantes or.
+  // --- Pont arrière : capot moteur, feux, double échappement.
+  const deck = shellSurface(1.3, (t) => 0.78 - 0.08 * t, (t) => 0.46 - 0.12 * t, body, 0.3);
+  deck.position.set(0, 0.5, -1.95);
+  g.add(deck);
+  g.add(box(1.3, 0.06, 0.06, glowMat('#FF2A3D', 1.8), 0, 0.72, -2.04));
   for (const s of [-1, 1]) {
-    const rear = wheel(0.5, 0.68, cfg);
-    rear.position.set(s * 1.5, 0.5, -1.4);
-    const frontW = wheel(0.34, 0.34, cfg, false);
-    frontW.position.set(s * 1.28, 0.34, 1.75);
-    g.add(rear, frontW);
-    g.add(rod(v(s * 0.8, y, 1.35), v(s * 1.2, 0.34, 1.75), 0.03, steel)); // bras de suspension
+    const ex = mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.45, 18), steel, s * 0.38, 0.5, -2.18);
+    ex.rotation.x = Math.PI / 2;
+    g.add(ex, mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 18), dark, s * 0.38, 0.5, -2.4));
+  }
+  // --- Siège baquet noir à liseré, dossier galbé.
+  g.add(box(0.95, 0.14, 0.9, dark, 0, 0.62, -0.7));
+  const seatBack = ball(0.55, dark, 0, 1.1, -1.08, 0.95, 1.0, 0.28);
+  seatBack.rotation.x = -0.18;
+  g.add(seatBack);
+  for (const s of [-1, 1]) {
+    const bolster = ball(0.3, dark, s * 0.5, 0.82, -0.82, 0.3, 0.8, 1.5);
+    g.add(bolster);
+    g.add(box(0.03, 0.4, 0.04, accent, s * 0.54, 1.02, -1.0));
+  }
+  // --- Arceau de sécurité : arche tubulaire derrière le pilote + deux jambes de force.
+  const cagePath = new THREE.CatmullRomCurve3(
+    [v(-0.72, 0.5, -1.0), v(-0.72, 1.25, -1.15), v(-0.6, 1.72, -1.2), v(0, 1.82, -1.2), v(0.6, 1.72, -1.2), v(0.72, 1.25, -1.15), v(0.72, 0.5, -1.0)],
+    false, 'catmullrom', 0.5,
+  );
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(cagePath, 64, 0.065, 10), accent));
+  for (const s of [-1, 1]) g.add(rod(v(s * 0.72, 1.35, -1.15), v(s * 0.68, 0.85, -2.0), 0.045, accent));
+  g.add(rod(v(-0.66, 1.62, -1.2), v(0.66, 1.62, -1.2), 0.04, accent));
+  // --- Direction : colonne et volant d'arcade.
+  g.add(rod(v(0, 0.6, 1.05), v(0, 1.4, 0.32), 0.04, steel));
+  const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 12, 36), paint('#14171D', { roughness: 0.5 }));
+  wheelRim.position.set(0, 1.46, 0.27);
+  wheelRim.rotation.x = Math.PI / 2 - 0.95;
+  g.add(wheelRim);
+  const hubW = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 18), accent, 0, 1.46, 0.27);
+  hubW.rotation.x = Math.PI / 2 - 0.95;
+  g.add(hubW);
+  g.add(rod(v(-0.28, 1.46, 0.28), v(0.28, 1.46, 0.28), 0.03, dark));
+  // --- Suspensions : bras + ressorts apparents.
+  for (const s of [-1, 1]) {
+    const rear = wheel(0.62, 0.78, cfg);
+    rear.position.set(s * 1.32, 0.62, -1.2);
+    const front = wheel(0.5, 0.56, cfg);
+    front.position.set(s * 1.18, 0.5, 1.6);
+    g.add(rear, front);
+    g.add(rod(v(s * 0.9, 0.5, -1.2), v(s * 1.32, 0.62, -1.2), 0.07, steel), rod(v(s * 0.8, 0.5, 1.6), v(s * 1.18, 0.5, 1.6), 0.06, steel));
+    const sr = spring(0.62, springColor);
+    sr.position.set(s * 0.98, 0.9, -1.25);
+    sr.rotation.z = s * -0.12;
+    g.add(sr);
+    const sf = spring(0.5, springColor);
+    sf.position.set(s * 0.96, 0.62, 1.62);
+    sf.rotation.z = s * -0.12;
+    g.add(sf);
   }
   return g;
 }
