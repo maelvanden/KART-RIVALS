@@ -213,6 +213,8 @@ function RootNavigator() {
         <Stack.Screen name="radio/index" options={{ ...detailHeader, title: 'Radio Paddock' }} />
         <Stack.Screen name="radio/[id]" options={{ ...detailHeader, title: 'Radio Paddock' }} />
         <Stack.Screen name="notification-settings" options={{ ...detailHeader, title: 'Notifications' }} />
+        <Stack.Screen name="timing/index" options={{ ...detailHeader, title: 'Synchronisation des chronos' }} />
+        <Stack.Screen name="timing/connect" options={{ ...detailHeader, presentation: 'modal', title: 'Relier un circuit' }} />
         <Stack.Screen
           name="edit-profile"
           options={{ ...detailHeader, presentation: 'modal', title: 'Modifier ma licence' }}

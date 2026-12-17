@@ -97,11 +97,8 @@ export const hasMoreApexPages = (page: TimingPage) =>
  */
 export type ApexLastRace = { lapsMs: number[]; bestMs: number };
 
-export function parseApexLastRace(html: string): ApexLastRace | null {
-  const m = html.match(/last_race:\s*(\{[^\n]*?\})\s*,?\s*(?:\n|share:)/);
-  if (!m) return null;
-  let data: unknown;
-  try { data = JSON.parse(m[1]); } catch { return null; }
+/** Valide l'objet `member_config.last_race` tel que la page le fournit. */
+export function validateApexLastRace(data: unknown): ApexLastRace | null {
   const { laps, best_time_millisecond: best } = (data ?? {}) as { laps?: unknown; best_time_millisecond?: unknown };
   if (!Array.isArray(laps) || laps.length === 0 || laps.length > 500 || !Number.isInteger(best)) return null;
   const lapsMs: number[] = [];
@@ -114,6 +111,12 @@ export function parseApexLastRace(html: string): ApexLastRace | null {
   return { lapsMs, bestMs: best as number };
 }
 
+export function parseApexLastRace(html: string): ApexLastRace | null {
+  const m = html.match(/last_race:\s*(\{[^\n]*?\})\s*,?\s*(?:\n|share:)/);
+  if (!m) return null;
+  try { return validateApexLastRace(JSON.parse(m[1])); } catch { return null; }
+}
+
 /**
  * Rattache les tours de la dernière course à la session la plus récente (première ligne de la première page), et
  * seulement si le meilleur temps correspond exactement : sinon on ne sait pas de quelle session il s'agit.
@@ -123,4 +126,33 @@ export function attachLastRaceLaps(sessions: TimingSession[], lastRace: ApexLast
   if (!first || !lastRace) return sessions;
   if (first.bestLapMs !== lastRace.bestMs || Math.min(...lastRace.lapsMs) !== lastRace.bestMs) return sessions;
   return [{ ...first, lapCount: lastRace.lapsMs.length, lapsMs: lastRace.lapsMs }, ...rest];
+}
+
+export type ApexScan = {
+  sessions: TimingSession[];
+  skipped: SkippedRow[];
+  /** Total annoncé par le circuit. */
+  total: number | null;
+  /** Toutes les sessions annoncées ont-elles été lues ? Sinon l'import reste partiel et le pilote en est prévenu. */
+  complete: boolean;
+};
+
+/** Assemble les pages lues dans la WebView (de la plus récente à la plus ancienne) en une liste sans doublon. */
+export function buildApexScan(pagesHtml: string[], lastRace: unknown): ApexScan {
+  const seen = new Set<string>();
+  const sessions: TimingSession[] = [];
+  const skipped: SkippedRow[] = [];
+  let total: number | null = null;
+  pagesHtml.forEach((html) => {
+    const page = parseApexResultsPage(html);
+    total = page.total ?? total;
+    skipped.push(...page.skipped);
+    for (const s of page.sessions) {
+      if (seen.has(s.key)) continue;
+      seen.add(s.key);
+      sessions.push(s);
+    }
+  });
+  const withLaps = attachLastRaceLaps(sessions, validateApexLastRace(lastRace));
+  return { sessions: withLaps, skipped, total, complete: total !== null && withLaps.length + skipped.length >= total };
 }

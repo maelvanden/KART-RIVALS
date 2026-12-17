@@ -181,3 +181,29 @@ test('une erreur de synchronisation est visible sur la liaison puis disparaît �
   assert.equal(conn.status, 'active');
   assert.ok(conn.last_synced_at);
 });
+
+test('Inwall Kart est relié à Apex (centre 254) ; les autres circuits restent incompatibles', async () => {
+  const { rows } = await t.db.query(`select name, timing_provider, timing_external_id from tracks where timing_provider is not null`);
+  assert.deepEqual(rows, [{ name: 'Inwall Kart', timing_provider: 'apex', timing_external_id: '254' }]);
+});
+
+test('un circuit ne peut pas avoir un fournisseur sans identifiant, ni deux circuits le même centre', async () => {
+  await assert.rejects(t.db.query(`update tracks set timing_provider = 'apex' where id = $1`, [await t.track()]), /tracks_timing_both/);
+  const [a, b] = [await t.track(), await t.track()];
+  await t.db.query(`update tracks set timing_provider = 'apex', timing_external_id = '9001' where id = $1`, [a]);
+  await assert.rejects(t.db.query(`update tracks set timing_provider = 'apex', timing_external_id = '9001' where id = $1`, [b]), /tracks_timing_key/);
+});
+
+test('l’app ne peut pas se déclarer fournisseur de chronométrage sur un circuit qu’elle propose', async () => {
+  const pilot = await t.pilot('ts_trackforge');
+  await t.as(pilot);
+  await t.db.query('set role authenticated');
+  try {
+    await assert.rejects(
+      t.db.query(`insert into tracks (name, city, location, created_by, timing_provider, timing_external_id) values ('Faux', 'Paris', '0,0', $1, 'apex', '1')`, [pilot]),
+      /permission denied/,
+    );
+  } finally {
+    await t.db.query('reset role');
+  }
+});

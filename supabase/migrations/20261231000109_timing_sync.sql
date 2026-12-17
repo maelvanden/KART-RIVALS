@@ -14,6 +14,17 @@
 -- Aucun mot de passe du fournisseur n'est lu ni stocké : seuls l'identifiant du centre et le numéro de membre
 -- (visibles dans l'adresse de la page de profil du pilote) servent à retrouver ses sessions.
 
+-- Chaque circuit peut être associé à son fournisseur de chronométrage et à son identifiant chez lui. Sans cela, le
+-- circuit est « incompatible » dans l'app. Réservé à l'équipe : l'app ne peut pas écrire ces colonnes (les droits
+-- d'insertion sur `tracks` sont donnés colonne par colonne). Seul Inwall Kart (centre Apex 254) est renseigné : c'est
+-- le seul circuit dont l'identifiant a été vérifié.
+alter table public.tracks add column if not exists timing_provider text check (timing_provider ~ '^[a-z0-9_]{2,32}$');
+alter table public.tracks add column if not exists timing_external_id text check (length(timing_external_id) between 1 and 64);
+alter table public.tracks add constraint tracks_timing_both check ((timing_provider is null) = (timing_external_id is null));
+create unique index tracks_timing_key on public.tracks (timing_provider, timing_external_id) where timing_provider is not null;
+update public.tracks set timing_provider = 'apex', timing_external_id = '254'
+ where lower(name) = 'inwall kart' and lower(city) = 'les ponts-de-cé';
+
 create table public.timing_connections (
   id                 uuid primary key default gen_random_uuid(),
   pilot_id           uuid not null references public.profiles (id) on delete cascade,

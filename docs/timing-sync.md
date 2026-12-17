@@ -1,0 +1,60 @@
+# Synchronisation des chronos du circuit
+
+Un pilote relie son compte client d'un circuit ; ses sessions sont importées dans Kart Rivals sans saisie. Premier
+fournisseur : **Apex Timing** (circuit de test : Inwall Kart, centre 254). Écrans : *Modifier ma licence → Synchronisation
+des chronos* (`src/app/timing/`).
+
+## Comment ça marche
+
+1. Le pilote choisit un circuit compatible (`tracks.timing_provider` + `timing_external_id`).
+2. Une WebView **privée**, limitée au portail du fournisseur (`isAllowedApexUrl`), ouvre la page de connexion officielle :
+   le pilote se connecte lui-même. L'app ne lit ni mot de passe ni champ de formulaire (testé : `apex-webview.test.mjs`).
+3. Dès qu'il ouvre **son** profil, l'app lui demande confirmation (nom du profil affiché).
+4. Après confirmation seulement, un script lit le tableau « Mes résultats » page par page (pause entre deux pages, 40
+   pages maximum), puis `buildApexScan` fusionne les pages et rattache les tours de la dernière course.
+5. `import_timing_sessions` (SQL) enregistre les sessions sans doublon (clé = identifiant de session du fournisseur),
+   repère celles déjà validées par ticket (Time Attack) et ignore les lignes illisibles.
+
+Ajouter un fournisseur : un module dans `src/features/timing/providers/` qui produit des `TimingSession`
+(`src/features/timing/types.ts`), une valeur de `TimingProviderId`, et le circuit renseigné dans `tracks`.
+
+## Ce que l'on ne fait pas, et pourquoi
+
+- **Aucune lecture côté serveur du portail d'Apex** : son `robots.txt` interdit `/gokarts/` aux robots. Pas de
+  synchronisation en arrière-plan ni de notification de nouvelle session tant qu'il n'y a pas d'accès autorisé (API
+  Apex « liaison logiciel externe », offre Premium du circuit).
+- **Aucun chrono certifié** : la lecture se fait sur le téléphone, le serveur ne peut pas la contrôler. Les sessions
+  importées sont `verification = 'self_reported'`, restent dans l'historique du pilote et n'entrent ni dans les classements
+  ni dans l'ELO. `provider_verified` est réservé à un futur connecteur serveur ; aucune fonction appelable par l'app ne
+  peut l'écrire.
+- **Rien des autres pilotes** : le classement d'une session (noms, temps) n'est jamais importé.
+- **Pas de session conservée** : la WebView est en mode privé ; « Actualiser » demande donc de se reconnecter.
+
+## Données importées
+
+Par session : date, intitulé, catégorie de kart, position, meilleur tour, et, quand le fournisseur les donne, nombre et
+temps de chaque tour (uniquement la dernière course, côté Apex). Rien n'est déduit ni inventé.
+
+## Paragraphe à ajouter à la politique de confidentialité (kartrivals.fr/confidentialite)
+
+> **Synchronisation des chronos de circuit.** Si tu relies ton compte client d'un circuit (par exemple un circuit équipé
+> d'Apex Timing), tu te connectes sur la page officielle du circuit : Kart Rivals n'a jamais accès à ton mot de passe et
+> ne le conserve pas. Avec ton accord, l'application lit tes propres résultats sur cette page (date et nom de la session,
+> catégorie de kart, position, meilleur temps et, lorsqu'ils existent, temps de chaque tour) et les enregistre sur ton
+> compte Kart Rivals pour alimenter ton historique. Nous ne récupérons aucune donnée des autres pilotes. Ces chronos sont
+> affichés comme « importés » : ils ne sont pas certifiés. Tu peux couper la liaison à tout moment depuis
+> « Synchronisation des chronos » ; tu choisis alors de conserver ou de supprimer les chronos importés. Ils sont aussi
+> supprimés avec ton compte. Base légale : ton consentement.
+
+## Avant la mise en production
+
+- [ ] Accord ou, au minimum, vérification écrite d'Apex Timing que la lecture par le pilote de son propre profil est
+      acceptée (conditions d'utilisation du portail). Le message de demande d'accès partenaire est à envoyer.
+- [ ] Test sur téléphone (iOS et Android) avec un vrai compte : le chemin « connexion → Espace personnel → profil » n'a
+      été vérifié que sur une page simulée, la page du tableau et sa pagination l'ont été sur les vraies données du tableau.
+- [ ] Nouveau build natif (EAS) : `react-native-webview` est un module natif, donc pas d'envoi par mise à jour à
+      distance seule ; la politique de version d'exécution (`fingerprint`) changera.
+- [ ] Publier le paragraphe de confidentialité ci-dessus.
+- [ ] Prévoir un interrupteur à distance (comme `time_attack_enabled`) si la page d'Apex change et casse la lecture.
+- [ ] Renseigner `tracks.timing_provider` / `timing_external_id` pour les autres circuits Apex, un par un, une fois
+      leur identifiant de centre vérifié.

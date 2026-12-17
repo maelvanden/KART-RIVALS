@@ -50,6 +50,12 @@ l'identifiant du pilote ; le nombre de pilotes distincts par étape se lit dans 
 `step`). Sentry n'est pas un outil d'entonnoir : pour des entonnoirs et des cohortes, il suffira de brancher un autre
 destinataire avec `setAnalyticsSink`.
 
+## Synchronisation des chronos du circuit
+
+Les pilotes peuvent relier leur compte client d'un circuit (Apex Timing pour commencer) et importer leurs sessions sans
+saisie. Fonctionnement, limites (chronos non certifiés, pas de lecture serveur) et liste de contrôle avant mise en
+production : [`docs/timing-sync.md`](./docs/timing-sync.md).
+
 ## Base de données
 
 Migrations dans [`supabase/migrations`](./supabase/migrations) :

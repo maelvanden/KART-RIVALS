@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attachLastRaceLaps, hasMoreApexPages, parseApexDate, parseApexLap, parseApexLastRace, parseApexResultsPage } from './apex.ts';
+import { attachLastRaceLaps, buildApexScan, hasMoreApexPages, parseApexDate, parseApexLap, parseApexLastRace, parseApexResultsPage } from './apex.ts';
 import { toImportRow } from '../types.ts';
 
 const kart = '<td class="kart"><span class="kart_chip" style="background-color: #000080; color: #FFFFFF;">Adult</span></td>';
@@ -113,4 +113,20 @@ test('configuration absente ou changée : aucun tour, pas d’erreur', () => {
   assert.equal(parseApexLastRace('last_race: {"laps":[[1,47481],[3,44843]],"best_time_millisecond":44843}\n'), null, 'numérotation cassée');
   assert.equal(parseApexLastRace('last_race: {"laps":[[1,12]],"best_time_millisecond":12}\n'), null, 'temps absurde');
   assert.equal(parseApexLastRace('last_race: null,\n'), null);
+});
+
+test('plusieurs pages : sessions fusionnées sans doublon, import marqué complet seulement si tout est lu', () => {
+  const page2 = PAGE.replace('data-first_result="1" data-last_result="10"', 'data-first_result="11" data-last_result="20"');
+  const partial = buildApexScan([PAGE, page2], null);
+  assert.equal(partial.sessions.length, 10, 'les mêmes sessions relues ne comptent qu’une fois');
+  assert.equal(partial.complete, false, '10 sessions lues sur 29 annoncées');
+  assert.equal(partial.total, 29);
+  const small = buildApexScan([PAGE.replace('data-result_number="29"', 'data-result_number="10"')], null);
+  assert.equal(small.complete, true);
+});
+
+test('le scan rattache les tours de la dernière course à la session la plus récente', () => {
+  const scan = buildApexScan([PAGE], { laps: [[1, 47481], [2, 43522]], best_time_millisecond: 43522 });
+  assert.equal(scan.sessions[0].lapCount, 2);
+  assert.equal(buildApexScan([PAGE], { laps: 'nimporte quoi' }).sessions[0].lapsMs, undefined);
 });
