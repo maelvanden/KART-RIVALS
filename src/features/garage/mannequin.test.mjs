@@ -16,7 +16,7 @@ test('chaque paire est symétrique : un côté retourné, l’autre non, à éga
     assert.notEqual(!!a.mirrored, !!b.mirrored);
     assert.equal(a.size, b.size);
     assert.equal(a.y, b.y);
-    assert.equal(Math.abs(50 - (a.x + a.size / 2)), Math.abs(b.x + b.size / 2 - 50));
+    assert.ok(Math.abs(Math.abs(50 - (a.x + a.size / 2)) - Math.abs(b.x + b.size / 2 - 50)) < 1e-9);
   }
 });
 

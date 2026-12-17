@@ -22,6 +22,12 @@ const ICE = { base: '#EAF6FF', secondary: '#5ED3FF', accent: '#1B6FB5', pattern:
 const SUNSET = { base: '#4B1F7A', secondary: '#FF7A59', accent: '#FFC83D', pattern: 'wave' };
 const CAMO = { base: '#3E4A2F', secondary: '#6B7B4A', accent: '#1F2618', pattern: 'camo' };
 const LAUREL = { base: '#0E3B2E', secondary: '#F2B630', accent: '#FFF1BF', pattern: 'chevron' };
+const DUEL = { base: '#D7263D', secondary: '#F2F4F7', accent: '#FFC83D', pattern: 'chevron' };
+const SILVER = { base: '#C9CED6', secondary: '#6B7380', accent: '#F2F4F7', pattern: 'checker' };
+const STREAK = { base: '#0B2A4A', secondary: '#00E5FF', accent: '#FFFFFF', pattern: 'bolt' };
+const EXPLORER = { base: '#0F5A4B', secondary: '#7DE3C3', accent: '#FFC83D', pattern: 'wave' };
+const TOURNEY = { base: '#2A1250', secondary: '#B26BFF', accent: '#FFC83D', pattern: 'racing' };
+const RECORD = { base: '#101216', secondary: '#FFC83D', accent: '#FF3B5C', pattern: 'flame' };
 const GOLD = { base: '#F2B630', secondary: '#9C6B0E', accent: '#FFF1BF', pattern: 'checker' };
 
 const ITEMS = {
@@ -34,6 +40,8 @@ const ITEMS = {
   'helmet-ice': ICE,
   'helmet-sunset': SUNSET,
   'helmet-laurel': LAUREL,
+  'helmet-duelist': DUEL,
+  'helmet-record': RECORD,
 
   'suit-rental': { ...RENTAL, base: '#56627A', secondary: '#3B4456' },
   'suit-classic': { base: '#D7263D', secondary: '#F2F4F7', accent: '#F2F4F7', pattern: 'stripe' },
@@ -44,6 +52,7 @@ const ITEMS = {
   'suit-camo': CAMO,
   'suit-sunset': SUNSET,
   'suit-laurel': LAUREL,
+  'suit-tournament': TOURNEY,
 
   'gloves-rental': RENTAL,
   'gloves-grip': { base: '#F2F4F7', secondary: '#1C1F25', accent: '#1C1F25', pattern: 'stripe' },
@@ -52,6 +61,7 @@ const ITEMS = {
   'gloves-gold': GOLD,
   'gloves-ice': ICE,
   'gloves-sunset': SUNSET,
+  'gloves-victor': SILVER,
 
   'shoes-rental': RENTAL,
   'shoes-sprint': { base: '#D7263D', secondary: '#F2F4F7', accent: '#F2F4F7', pattern: 'stripe' },
@@ -60,6 +70,7 @@ const ITEMS = {
   'shoes-carbon': CARBON,
   'shoes-camo': CAMO,
   'shoes-sunset': SUNSET,
+  'shoes-explorer': EXPLORER,
 
   'rib-rental': RENTAL,
   'rib-shield': { base: '#1C1F25', secondary: '#F2F4F7', accent: '#F2F4F7', pattern: 'stripe' },
@@ -68,6 +79,7 @@ const ITEMS = {
   'rib-legend': { base: '#FF6B1A', secondary: '#7A2600', accent: '#FFC83D', pattern: 'flame' },
   'rib-ice': ICE,
   'rib-camo': CAMO,
+  'rib-unbeaten': STREAK,
 };
 
 // ---------- Silhouettes (viewBox 0 0 120 120) ----------

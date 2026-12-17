@@ -1029,6 +1029,17 @@ export const demoRaces: Race[] = [
   },
 ];
 
+const demoRewardTexts: Record<string, string> = {
+  'helmet-laurel': "Termine dans les 3 premiers d'une saison.",
+  'suit-laurel': "Termine n°1 d'une saison.",
+  'helmet-duelist': 'Joue 10 duels.',
+  'helmet-record': 'Détiens un record de circuit.',
+  'suit-tournament': 'Gagne un tournoi.',
+  'gloves-victor': 'Remporte 25 victoires.',
+  'shoes-explorer': 'Roule sur 10 circuits différents.',
+  'rib-unbeaten': "Enchaîne 5 victoires d'affilée.",
+};
+
 /** Catalogue de la boutique (copie de la migration 20261020000016_user_gear.sql). */
 export const demoGearCatalog: GearItem[] = (
   [
@@ -1071,6 +1082,12 @@ export const demoGearCatalog: GearItem[] = (
     ['shoes-sunset', 'shoes', 'Bottines Coucher de soleil', 'rare', 300, null],
     ['rib-ice', 'rib_protector', 'Protège-côtes Glace', 'common', 120, null],
     ['rib-camo', 'rib_protector', 'Protège-côtes Camouflage', 'rare', 350, null],
+    ['helmet-duelist', 'helmet', 'Casque Duelliste', 'rare', 0, null],
+    ['helmet-record', 'helmet', 'Casque Record', 'legendary', 0, null],
+    ['suit-tournament', 'suit', 'Combinaison Tournoi', 'epic', 0, null],
+    ['gloves-victor', 'gloves', 'Gants Vainqueur', 'rare', 0, null],
+    ['shoes-explorer', 'shoes', 'Bottines Explorateur', 'rare', 0, null],
+    ['rib-unbeaten', 'rib_protector', 'Protège-côtes Invaincu', 'epic', 0, null],
   ] as const
 ).map(([id, slot, name, rarity, price, unlock_rank], sort) => ({
   id,
@@ -1080,7 +1097,7 @@ export const demoGearCatalog: GearItem[] = (
   price,
   unlock_rank,
   sort,
-  reward_text: id === 'helmet-laurel' ? "Termine dans les 3 premiers d'une saison." : id === 'suit-laurel' ? "Termine n°1 d'une saison." : null,
+  reward_text: demoRewardTexts[id] ?? null,
 }));
 
 /** Solde du pilote démo (modifié en place par les achats). */
