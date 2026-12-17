@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { useEquipGearItem, useGarage, useGearCatalog, useMyPoints } from '@/features/garage/api';
+import { useClaimEarnedGear, useEquipGearItem, useGarage, useGearCatalog, useMyPoints } from '@/features/garage/api';
 import {
   equippedItem,
   gearSlots,
@@ -39,6 +39,13 @@ export function VirtualGarage({ profileId, editable = false }: Props) {
   const garage = useGarage(profileId);
   const points = useMyPoints();
   const [openSlot, setOpenSlot] = useState<GearSlot | null>(null);
+  const [unlocked, setUnlocked] = useState<string[]>([]);
+  const claim = useClaimEarnedGear();
+  const { mutate: claimEarned } = claim;
+  // Sur son propre garage : récupère les objets gagnés en jouant, et annonce les nouveaux.
+  useEffect(() => {
+    if (editable) claimEarned(undefined, { onSuccess: (ids) => setUnlocked(ids) });
+  }, [editable, claimEarned]);
 
   if (!catalog.data || !garage.data) return null;
   const items = catalog.data;
@@ -72,6 +79,14 @@ export function VirtualGarage({ profileId, editable = false }: Props) {
         </View>
         {editable && points.data !== undefined ? <PointsChip points={points.data} /> : null}
       </View>
+      {unlocked.length > 0 ? (
+        <Pressable accessibilityRole="button" onPress={() => setUnlocked([])} style={styles.unlocked}>
+          <Text style={styles.unlockedText}>
+            🎉 Nouveau{unlocked.length > 1 ? 'x' : ''} objet{unlocked.length > 1 ? 's' : ''} débloqué{unlocked.length > 1 ? 's' : ''} :{' '}
+            {unlocked.map((id) => items.find((i) => i.id === id)?.name ?? id).join(', ')}
+          </Text>
+        </Pressable>
+      ) : null}
 
       <GarageDoll worn={worn} width={200} onSlotPress={editable ? setOpenSlot : undefined} />
 
@@ -206,6 +221,8 @@ function SlotSheet({
 }
 
 const styles = StyleSheet.create({
+  unlocked: { padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.selected, borderWidth: 1, borderColor: colors.neon },
+  unlockedText: { fontWeight: '800', color: colors.neon },
   card: { gap: spacing.md },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   headerText: { gap: 2, flexShrink: 1 },

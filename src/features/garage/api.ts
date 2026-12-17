@@ -100,3 +100,18 @@ export function useEquipGearItem() {
     onSuccess,
   });
 }
+
+/** Récupère les objets gagnés en jouant (10 duels, série de victoires…) ; renvoie les nouveaux. Sans effet en démo. */
+export function useClaimEarnedGear() {
+  const onSuccess = useInvalidateGarage();
+  return useMutation({
+    mutationFn: async (): Promise<string[]> => {
+      if (isDemoMode) return [];
+      const { data, error } = await supabase.rpc('claim_earned_gear');
+      // Base pas encore à jour : on ignore, le garage reste utilisable.
+      if (error) return [];
+      return (data as string[] | null) ?? [];
+    },
+    onSuccess: (ids) => (ids.length > 0 ? onSuccess() : undefined),
+  });
+}
