@@ -28,7 +28,9 @@ export function GarageDoll({ worn, width, onSlotPress }: Props) {
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
       style={[styles.stage, { width, height: width * MANNEQUIN_RATIO, borderColor: `${glow}55` }]}>
-      <View style={[styles.floor, { width: width * 0.7, bottom: width * 0.04 }]} />
+      {/* Socle : un disque lumineux à la couleur de la rareté, puis l'ombre des bottines. */}
+      <View style={[styles.pedestal, { width: width * 0.86, height: width * 0.16, bottom: width * 0.02, backgroundColor: `${glow}30`, borderColor: `${glow}66` }]} />
+      <View style={[styles.floor, { width: width * 0.62, bottom: width * 0.07 }]} />
       {MANNEQUIN_PIECES.map((piece, i) => {
         const item = worn[piece.slot];
         const { left, top, size } = pieceRect(piece, width);
@@ -57,6 +59,7 @@ export function GarageDoll({ worn, width, onSlotPress }: Props) {
 
 const styles = StyleSheet.create({
   stage: { alignSelf: 'center', borderRadius: radius.md, borderWidth: 1, overflow: 'hidden' },
+  pedestal: { position: 'absolute', alignSelf: 'center', borderRadius: 999, borderWidth: 1 },
   floor: { position: 'absolute', alignSelf: 'center', height: 10, borderRadius: 999, backgroundColor: '#000000', opacity: 0.35 },
   mirrored: { transform: [{ scaleX: -1 }] },
 });
