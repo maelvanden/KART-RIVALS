@@ -61,6 +61,18 @@ test('relancer l’import ne duplique rien et met à jour les sessions déjà co
   assert.equal(rows[0].position, 1);
 });
 
+test('relancer l’import sans les tours ne les efface pas', async () => {
+  const pilot = await t.pilot('ts_keeplaps');
+  const track = await t.track();
+  const c = await link(pilot, track);
+  const base = row('39228', '2026-10-17', 1, 43522);
+  await importSessions(c.id, [{ ...base, laps_ms: [47481, 44843, 43522], lap_count: 3 }]);
+  await importSessions(c.id, [base]);
+  const [s] = await sessionsOf(pilot);
+  assert.deepEqual(s.laps_ms, [47481, 44843, 43522]);
+  assert.equal(s.lap_count, 3);
+});
+
 test('même nom de session à deux dates : deux sessions distinctes', async () => {
   const pilot = await t.pilot('ts_samename');
   const track = await t.track();

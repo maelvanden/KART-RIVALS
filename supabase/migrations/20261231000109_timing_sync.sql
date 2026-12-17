@@ -156,8 +156,11 @@ begin
               coalesce(nullif(s ->> 'lap_count', '')::int, cardinality(v_laps)), v_laps, v_dup)
       on conflict (connection_id, external_session_key) do update
         set session_label = excluded.session_label, kart_category = excluded.kart_category,
-            position = excluded.position, best_lap_ms = excluded.best_lap_ms, lap_count = excluded.lap_count,
-            laps_ms = excluded.laps_ms, duplicate_of_time_attack_id = excluded.duplicate_of_time_attack_id,
+            position = excluded.position, best_lap_ms = excluded.best_lap_ms,
+            -- Un import sans le détail des tours (page suivante, session plus ancienne) n'efface jamais ceux déjà gardés.
+            lap_count = coalesce(excluded.lap_count, timing_sessions.lap_count),
+            laps_ms = coalesce(excluded.laps_ms, timing_sessions.laps_ms),
+            duplicate_of_time_attack_id = excluded.duplicate_of_time_attack_id,
             updated_at = now();
 
       if v_existing is null then v_inserted := v_inserted + 1; else v_updated := v_updated + 1; end if;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasMoreApexPages, parseApexDate, parseApexLap, parseApexResultsPage } from './apex.ts';
+import { attachLastRaceLaps, hasMoreApexPages, parseApexDate, parseApexLap, parseApexLastRace, parseApexResultsPage } from './apex.ts';
 import { toImportRow } from '../types.ts';
 
 const kart = '<td class="kart"><span class="kart_chip" style="background-color: #000080; color: #FFFFFF;">Adult</span></td>';
@@ -83,4 +83,34 @@ test('une session devient une ligne d’import au format de la base', () => {
     key: '39228', label: 'Session 42 - 18:12', date: '2026-10-17', kart: 'Adult', position: 1, best_lap_ms: 43522,
     lap_count: undefined, laps_ms: undefined,
   });
+});
+
+// Extrait réel de la configuration de la page de profil (tours de la dernière course).
+const CONFIG = `var member_config = {
+\t\t\tmember_id: "139993",
+\t\t\tlast_race: {"laps":[[1,47481],[2,47452],[3,44843],[4,48505],[5,44860],[6,45117],[7,44952],[8,45720],[9,46118],[10,45582],[11,45658],[12,44534],[13,43522]],"best_time_millisecond":43522},
+\t\t\tshare: null\t\t};`;
+
+test('dernière course : les 13 tours sont lus dans la configuration de la page', () => {
+  const race = parseApexLastRace(CONFIG);
+  assert.equal(race.lapsMs.length, 13);
+  assert.deepEqual([race.lapsMs[0], race.lapsMs[12], race.bestMs], [47481, 43522, 43522]);
+});
+
+test('les tours sont rattachés à la session la plus récente, si le meilleur temps correspond', () => {
+  const { sessions } = parseApexResultsPage(PAGE);
+  const out = attachLastRaceLaps(sessions, parseApexLastRace(CONFIG));
+  assert.equal(out[0].lapCount, 13);
+  assert.equal(out[0].lapsMs[12], 43522);
+  assert.ok(out.slice(1).every((s) => s.lapsMs === undefined), 'les autres sessions n’ont pas de tours');
+  // Meilleur temps différent : on ne sait pas de quelle session il s’agit, on ne rattache rien.
+  const other = attachLastRaceLaps(sessions, { ...parseApexLastRace(CONFIG), bestMs: 43000 });
+  assert.ok(other.every((s) => s.lapsMs === undefined));
+});
+
+test('configuration absente ou changée : aucun tour, pas d’erreur', () => {
+  assert.equal(parseApexLastRace('<html></html>'), null);
+  assert.equal(parseApexLastRace('last_race: {"laps":[[1,47481],[3,44843]],"best_time_millisecond":44843}\n'), null, 'numérotation cassée');
+  assert.equal(parseApexLastRace('last_race: {"laps":[[1,12]],"best_time_millisecond":12}\n'), null, 'temps absurde');
+  assert.equal(parseApexLastRace('last_race: null,\n'), null);
 });

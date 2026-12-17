@@ -90,3 +90,37 @@ export function parseApexResultsPage(html: string): TimingPage {
 /** Reste-t-il des pages après celle-ci ? (Le circuit en affiche 10 à la fois.) */
 export const hasMoreApexPages = (page: TimingPage) =>
   page.total !== null && page.lastResult !== null && page.lastResult < page.total;
+
+/**
+ * Tours de la dernière course : la page les embarque dans sa configuration (`member_config.last_race`).
+ * Les sessions plus anciennes n'ont pas de détail des tours sur le portail : on n'en invente pas.
+ */
+export type ApexLastRace = { lapsMs: number[]; bestMs: number };
+
+export function parseApexLastRace(html: string): ApexLastRace | null {
+  const m = html.match(/last_race:\s*(\{[^\n]*?\})\s*,?\s*(?:\n|share:)/);
+  if (!m) return null;
+  let data: unknown;
+  try { data = JSON.parse(m[1]); } catch { return null; }
+  const { laps, best_time_millisecond: best } = (data ?? {}) as { laps?: unknown; best_time_millisecond?: unknown };
+  if (!Array.isArray(laps) || laps.length === 0 || laps.length > 500 || !Number.isInteger(best)) return null;
+  const lapsMs: number[] = [];
+  for (let i = 0; i < laps.length; i++) {
+    const lap = laps[i];
+    // Chaque entrée est [numéro, temps en ms], numérotées dans l'ordre : sinon la page a changé, on ne devine pas.
+    if (!Array.isArray(lap) || lap[0] !== i + 1 || !Number.isInteger(lap[1]) || lap[1] < 10000 || lap[1] > 600000) return null;
+    lapsMs.push(lap[1]);
+  }
+  return { lapsMs, bestMs: best as number };
+}
+
+/**
+ * Rattache les tours de la dernière course à la session la plus récente (première ligne de la première page), et
+ * seulement si le meilleur temps correspond exactement : sinon on ne sait pas de quelle session il s'agit.
+ */
+export function attachLastRaceLaps(sessions: TimingSession[], lastRace: ApexLastRace | null): TimingSession[] {
+  const [first, ...rest] = sessions;
+  if (!first || !lastRace) return sessions;
+  if (first.bestLapMs !== lastRace.bestMs || Math.min(...lastRace.lapsMs) !== lastRace.bestMs) return sessions;
+  return [{ ...first, lapCount: lastRace.lapsMs.length, lapsMs: lastRace.lapsMs }, ...rest];
+}
