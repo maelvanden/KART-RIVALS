@@ -50,8 +50,10 @@ temps de chaque tour (uniquement la dernière course, côté Apex). Rien n'est d
 
 - [ ] Accord ou, au minimum, vérification écrite d'Apex Timing que la lecture par le pilote de son propre profil est
       acceptée (conditions d'utilisation du portail). Le message de demande d'accès partenaire est à envoyer.
-- [ ] Test sur téléphone (iOS et Android) avec un vrai compte : le chemin « connexion → Espace personnel → profil » n'a
-      été vérifié que sur une page simulée, la page du tableau et sa pagination l'ont été sur les vraies données du tableau.
+- [ ] Test sur téléphone (iOS et Android) avec un vrai compte. Vérifié jusqu'ici : la lecture du tableau, sur le vrai
+      HTML d'un centre ; les scripts de la WebView (profil, pagination, tours), dans Chromium sur une page simulée qui
+      reproduit la structure d'Apex. **Jamais vérifié** : la WebView sur un téléphone, la connexion réelle et le chemin
+      « Espace personnel → profil ».
 - [ ] Nouveau build natif (EAS) : `react-native-webview` est un module natif, donc pas d'envoi par mise à jour à
       distance seule ; la politique de version d'exécution (`fingerprint`) changera.
 - [ ] Publier le paragraphe de confidentialité ci-dessus.
