@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/avatar';
 import { Text } from '@/components/ui/text';
+import { HelmetBadge } from '@/features/garage/components/helmet-badge';
 import { RankBadge } from '@/features/profile/components/rank-badge';
 import { VerifiedBadge } from '@/features/profile/components/verified-badge';
 import { TeamTag } from '@/features/social/components/team-tag';
@@ -27,7 +28,10 @@ export function PilotRow({ pilotId, username, avatarUrl = null, rank, elo, subti
   const row = (
     <View style={[styles.row, highlighted && styles.highlighted]}>
       {leading}
-      <Avatar username={username} url={avatarUrl} size={42} borderColor={rankMeta[rank].color} />
+      <View>
+        <Avatar username={username} url={avatarUrl} size={42} borderColor={rankMeta[rank].color} />
+        <HelmetBadge pilotId={pilotId} size={42} />
+      </View>
       <View style={styles.body}>
         <View style={styles.nameRow}>
           <TeamTag pilotId={pilotId} />

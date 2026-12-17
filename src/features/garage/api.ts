@@ -69,6 +69,7 @@ function useInvalidateGarage() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['garage', userId] }),
       queryClient.invalidateQueries({ queryKey: ['points', userId] }),
+      queryClient.invalidateQueries({ queryKey: ['worn-helmets'] }),
     ]);
 }
 

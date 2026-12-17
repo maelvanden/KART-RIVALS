@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { CarbonBackdrop } from '@/components/ui/carbon-backdrop';
 import { Icon, icons } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { HelmetBadge } from '@/features/garage/components/helmet-badge';
 import { nextRankProgress } from '@/features/profile/components/license-card';
 import { RankBadge } from '@/features/profile/components/rank-badge';
 import { VerifiedBadge } from '@/features/profile/components/verified-badge';
@@ -31,7 +32,10 @@ export function PaddockHero({ profile }: { profile: Profile }) {
       </View>
 
       <View style={styles.identity}>
-        <Avatar username={profile.username} url={profile.avatar_url} size={56} borderColor={accent} />
+        <View>
+          <Avatar username={profile.username} url={profile.avatar_url} size={56} borderColor={accent} />
+          <HelmetBadge pilotId={profile.id} size={56} />
+        </View>
         <View style={styles.identityText}>
           <Text variant="heading" numberOfLines={1} style={styles.username}>
             {profile.username}
