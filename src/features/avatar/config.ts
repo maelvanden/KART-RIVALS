@@ -63,3 +63,13 @@ export const livery = [
   { id: 'violet', name: 'Ultraviolet', helmetBase: '#2A1250', helmetStripe: '#B26BFF', suitBase: '#2A1250', suitAccent: '#B26BFF', kartBody: '#B26BFF', kartCowl: '#B26BFF', kartSpring: '#F29A1D', kartRim: '#B26BFF', kartAccent: '#FFC83D', glow: '#B26BFF', visor: 'gold' },
   { id: 'gold', name: 'Or', helmetBase: '#F2B630', helmetStripe: '#16181B', suitBase: '#16181B', suitAccent: '#F2B630', kartBody: '#F2B630', kartCowl: '#F2B630', kartSpring: '#F29A1D', kartRim: '#F2B630', kartAccent: '#16181B', glow: '#FFC83D', visor: 'smoke' },
 ] as const;
+
+/** Livrées du kart 3D (carrosserie, capot, arceau, ressorts, jantes). */
+export const kartLiveries = [
+  { id: 'rosso', name: 'Rosso', kartBody: '#C8141E', kartCowl: '#C8141E', kartAccent: '#F4F6FA', kartSpring: '#F29A1D', kartRim: '#C8141E', glow: '#FF3B5C' },
+  { id: 'azur', name: 'Azur', kartBody: '#1F6FE0', kartCowl: '#F5D90A', kartAccent: '#1F6FE0', kartSpring: '#F2B21D', kartRim: '#1B1D22', glow: '#5AA9FF' },
+  { id: 'argent', name: 'Argent', kartBody: '#B9BDC4', kartCowl: '#B9BDC4', kartAccent: '#D0111B', kartSpring: '#D0111B', kartRim: '#C9CDD4', glow: '#FF3B5C' },
+  { id: 'volt', name: 'Volt', kartBody: '#2A3040', kartCowl: '#2A3040', kartAccent: '#DEFF00', kartSpring: '#DEFF00', kartRim: '#2A3040', glow: '#DEFF00' },
+  { id: 'inferno', name: 'Inferno', kartBody: '#16181D', kartCowl: '#FF6B1A', kartAccent: '#FF6B1A', kartSpring: '#FFC83D', kartRim: '#FF6B1A', glow: '#FF6B1A' },
+  { id: 'glacier', name: 'Glacier', kartBody: '#F4F6FA', kartCowl: '#5ED3FF', kartAccent: '#5ED3FF', kartSpring: '#1B6FB5', kartRim: '#F4F6FA', glow: '#5ED3FF' },
+] as const;
