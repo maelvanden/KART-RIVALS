@@ -1,30 +1,36 @@
-/* eslint-disable react/no-unknown-property -- les éléments three.js (lumières, groupes) ont leurs propres props */
-import { useMemo, useRef, useState } from 'react';
+import { requireOptionalNativeModule } from 'expo';
+import type { GLView as GLViewType } from 'expo-gl';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
-import type * as THREE from 'three';
 
 import { Text } from '@/components/ui/text';
-import { type AvatarConfig, defaultAvatar } from '@/features/avatar/config';
-import { buildKart } from '@/features/avatar/pilot-3d';
+import type { AvatarConfig } from '@/features/avatar/config';
+import type * as SceneModule from '@/features/avatar/kart-scene';
 import { colors } from '@/theme';
 
 /**
- * Moteur 3D chargé à la demande : expo-gl est un module natif présent dans Expo Go et dans les builds qui l'embarquent.
- * Sur un build plus ancien (sans expo-gl), on affiche un message au lieu de planter l'appli.
+ * expo-gl est un module natif : présent dans Expo Go et dans les builds qui l'embarquent.
+ * Sur un build plus ancien, on affiche un message au lieu de planter l'appli.
  */
-type Fiber = typeof import('@react-three/fiber/native');
-let fiber: Fiber | null = null;
+let GLView: typeof GLViewType | null = null;
+let Scene: typeof SceneModule | null = null;
+let loadError: string | null = null;
 try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- chargement optionnel du module natif
-  fiber = require('@react-three/fiber/native') as Fiber;
-} catch {
-  fiber = null;
+  if (requireOptionalNativeModule('ExpoGL')) {
+    /* eslint-disable @typescript-eslint/no-require-imports -- chargement seulement si le module natif existe */
+    GLView = (require('expo-gl') as typeof import('expo-gl')).GLView;
+    Scene = require('@/features/avatar/kart-scene') as typeof SceneModule;
+    /* eslint-enable @typescript-eslint/no-require-imports */
+  }
+} catch (e) {
+  GLView = null;
+  loadError = e instanceof Error ? e.message : String(e);
 }
 
 type Props = { config: Partial<AvatarConfig>; height?: number };
 
 /** Angle du kart : tourne seul, sauf quand le doigt le fait tourner. */
-class Spin {
+export class Spin {
   angle = -0.6;
   private dragging = false;
   private last = 0;
@@ -48,6 +54,9 @@ class Spin {
 /** Kart 3D en rotation lente ; glisser le doigt le fait tourner. */
 export function KartViewer({ config, height = 280 }: Props) {
   const [spin] = useState(() => new Spin());
+  const [scene] = useState(() => (Scene ? new Scene.KartScene(spin) : null));
+  const [error, setError] = useState<string | null>(loadError);
+  const started = useRef(false);
   const [responder] = useState(() =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -59,38 +68,43 @@ export function KartViewer({ config, height = 280 }: Props) {
     }),
   );
 
-  if (!fiber) {
+  const built = useMemo(() => {
+    try {
+      return { kart: Scene ? Scene.makeKart(config) : null, error: null };
+    } catch (e) {
+      return { kart: null, error: e instanceof Error ? e.message : String(e) };
+    }
+  }, [config]);
+  useEffect(() => {
+    if (built.kart) scene?.setKart(built.kart);
+  }, [scene, built]);
+  useEffect(() => () => scene?.stop(), [scene]);
+
+  const shownError = error ?? built.error;
+  if (!GLView || !scene || shownError) {
     return (
       <View style={[styles.frame, styles.fallback, { height }]}>
-        <Text variant="caption">L&apos;aperçu 3D arrive avec la prochaine version de l&apos;appli.</Text>
+        <Text variant="caption">
+          {shownError ? `Aperçu 3D indisponible : ${shownError}` : "L'aperçu 3D arrive avec la prochaine version de l'appli."}
+        </Text>
       </View>
     );
   }
-  const { Canvas } = fiber;
   return (
     <View style={[styles.frame, { height }]} {...responder.panHandlers}>
-      <Canvas camera={{ position: [5.2, 3.6, 6.6], fov: 34 }} onCreated={({ camera }) => camera.lookAt(0, 0.7, 0)}>
-        <hemisphereLight args={['#DCE6FF', '#3A4560', 1.6]} />
-        <directionalLight position={[5, 9, 7]} intensity={2.4} />
-        <directionalLight position={[-7, 3, 5]} intensity={0.9} color="#BFD3FF" />
-        <directionalLight position={[-3, 5, -7]} intensity={0.7} color="#9FB8FF" />
-        <Spinner config={config} spin={spin} />
-      </Canvas>
+      <GLView
+        style={StyleSheet.absoluteFill}
+        onContextCreate={(gl) => {
+          if (started.current) return;
+          started.current = true;
+          try {
+            scene.start(gl, colors.surfaceAlt);
+          } catch (e) {
+            setError(e instanceof Error ? e.message : String(e));
+          }
+        }}
+      />
     </View>
-  );
-}
-
-function Spinner({ config, spin }: { config: Partial<AvatarConfig>; spin: Spin }) {
-  const ref = useRef<THREE.Group>(null);
-  const kart = useMemo(() => buildKart({ ...defaultAvatar, ...config }), [config]);
-  fiber!.useFrame((_s, dt) => {
-    const angle = spin.tick(dt);
-    if (ref.current) ref.current.rotation.y = angle;
-  });
-  return (
-    <group ref={ref}>
-      <primitive object={kart} />
-    </group>
   );
 }
 
