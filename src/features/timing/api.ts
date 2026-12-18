@@ -37,6 +37,9 @@ export type ImportedSession = {
   best_lap_ms: number;
   position: number | null;
   lap_count: number | null;
+  kart_category: string | null;
+  /** Temps de chaque tour, seulement quand le circuit les donne (dernière course). */
+  laps_ms: number[] | null;
   verification: 'self_reported' | 'provider_verified';
   duplicate_of_time_attack_id: string | null;
 };
@@ -90,7 +93,7 @@ export function useImportedSessions() {
       if (isDemoMode) return [];
       const { data, error } = await supabase
         .from('timing_sessions')
-        .select('id, connection_id, session_label, session_date, best_lap_ms, position, lap_count, verification, duplicate_of_time_attack_id')
+        .select('id, connection_id, session_label, session_date, best_lap_ms, position, lap_count, kart_category, laps_ms, verification, duplicate_of_time_attack_id')
         .order('session_date', { ascending: false })
         .limit(1000);
       if (error) throw error;

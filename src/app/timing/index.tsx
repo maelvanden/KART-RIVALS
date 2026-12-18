@@ -71,6 +71,7 @@ export default function TimingSyncScreen() {
               summary={summarize(sessions.data ?? [], c.id)}
               busy={disconnect.isPending}
               onRefresh={() => openConnect(c.track_id)}
+              onSeeSessions={() => router.push({ pathname: '/timing/sessions', params: { connectionId: c.id } })}
               onDisconnect={() => askDisconnect(c)}
             />
           ))}

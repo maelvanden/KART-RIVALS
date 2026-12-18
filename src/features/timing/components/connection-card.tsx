@@ -21,12 +21,13 @@ type Props = {
   connection: TimingConnection;
   summary: TimingSummary;
   onRefresh: () => void;
+  onSeeSessions: () => void;
   onDisconnect: () => void;
   busy?: boolean;
 };
 
 /** Un circuit relié : statut, sessions importées, dernière synchronisation et gestion de la liaison. */
-export function ConnectionCard({ connection, summary, onRefresh, onDisconnect, busy }: Props) {
+export function ConnectionCard({ connection, summary, onRefresh, onSeeSessions, onDisconnect, busy }: Props) {
   const status = STATUS[connection.status];
   return (
     <Card style={styles.card}>
@@ -62,6 +63,10 @@ export function ConnectionCard({ connection, summary, onRefresh, onDisconnect, b
       ) : null}
 
       <Text variant="caption">Importés depuis le chronométrage du circuit, non certifiés : hors classements.</Text>
+
+      {summary.count > 0 ? (
+        <Button title={`Voir mes ${summary.count} sessions`} variant="secondary" onPress={onSeeSessions} />
+      ) : null}
 
       <View style={styles.actions}>
         <View style={styles.grow}>
