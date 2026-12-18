@@ -62,7 +62,7 @@ export function ConnectionCard({ connection, summary, onRefresh, onSeeSessions, 
         </Text>
       ) : null}
 
-      <Text variant="caption">Importés depuis le chronométrage du circuit, non certifiés : hors classements.</Text>
+      <Text variant="caption">Importés depuis le chronométrage du circuit : ils comptent au classement du circuit après un contrôle, avec la mention « Importé ».</Text>
 
       {summary.count > 0 ? (
         <Button title={`Voir mes ${summary.count} sessions`} variant="secondary" onPress={onSeeSessions} />

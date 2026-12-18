@@ -16,6 +16,28 @@ export function formatSessionDay(date: string): string {
   return dayFormat.format(new Date(`${date}T00:00:00Z`));
 }
 
+/** Où en est le temps : compté au classement, en attente de l'équipe, ou refusé. */
+function reviewLine(s: ImportedSession): { text: string; color: string } | null {
+  if (s.duplicate_of_time_attack_id) return null;
+  if (s.review_status === 'approved') return { text: 'Compté au classement du circuit', color: colors.neon };
+  if (s.review_status === 'pending') {
+    return {
+      text:
+        s.review_reason === 'reported'
+          ? 'En cours de vérification : des pilotes ont signalé ce temps. Il est retiré du classement le temps de l’examen.'
+          : 'En attente de validation : ce temps entrerait dans le top 5 du circuit, l’équipe le vérifie avant de l’afficher.',
+      color: colors.orange,
+    };
+  }
+  return {
+    text:
+      s.review_reason === 'implausible'
+        ? 'Refusé : ce temps est trop éloigné du record connu du circuit. Si c’est un vrai chrono, écris au support, il sera relu.'
+        : 'Refusé par l’équipe : ce temps ne compte pas au classement.',
+    color: colors.danger,
+  };
+}
+
 type Props = {
   session: ImportedSession;
   /** Meilleur tour de tous les chronos affichés : repéré d'un badge « Record ». */
@@ -28,6 +50,7 @@ export function SessionRow({ session, isPersonalBest }: Props) {
   const laps = session.laps_ms ?? [];
   const hasLaps = laps.length > 0;
   const fastest = hasLaps ? Math.min(...laps) : null;
+  const review = reviewLine(session);
 
   return (
     <Card style={styles.card}>
@@ -52,6 +75,8 @@ export function SessionRow({ session, isPersonalBest }: Props) {
         </View>
         {hasLaps ? <Icon name={icons.chevron} size={16} color={colors.textMuted} /> : null}
       </Pressable>
+
+      {review ? <Text style={[styles.review, { color: review.color }]}>{review.text}</Text> : null}
 
       {session.duplicate_of_time_attack_id ? (
         <Text variant="caption">Déjà saisi avec un ticket Time Attack : compté une seule fois dans tes stats.</Text>
@@ -88,6 +113,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
+  review: { fontSize: 12, fontWeight: '600', lineHeight: 17 },
   laps: { gap: spacing.xs, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md },
   lap: { flexDirection: 'row', justifyContent: 'space-between' },
   lapTime: { color: colors.text, fontVariant: ['tabular-nums'] },

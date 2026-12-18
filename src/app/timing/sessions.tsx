@@ -33,7 +33,7 @@ export default function TimingSessionsScreen() {
       }}>
       <View style={styles.head}>
         <Text variant="title">{connection?.track?.name ?? 'Circuit'}</Text>
-        <Text variant="caption">Importées depuis le chronométrage du circuit, non certifiées : hors classements.</Text>
+        <Text variant="caption">Importées depuis le chronométrage du circuit. Elles comptent au classement du circuit après un contrôle automatique, puis une validation de l’équipe pour les meilleures places.</Text>
       </View>
 
       {mine.length === 0 ? (

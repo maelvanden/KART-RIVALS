@@ -32,6 +32,7 @@ import {
 import { useSetTeamAlerts, useTeamAlerts } from '@/features/admin/alerts';
 import { useAdminAppeals } from '@/features/admin/appeals';
 import { useAdminQueue } from '@/features/admin/queue';
+import { useTimingReviewQueue } from '@/features/timing/review';
 import { useAdminTournaments } from '@/features/admin/tournaments';
 import { useAppSettings } from '@/features/settings/app-settings';
 import { useAuth } from '@/features/auth/auth-provider';
@@ -58,6 +59,7 @@ export default function AdminScreen() {
   const disputes = useAdminDisputes(isAppAdmin);
   const suspects = useAdminTimeAttacks('suspect', isAppAdmin);
   const pendingTickets = useAdminTimeAttacks('pending', isAppAdmin);
+  const timingReview = useTimingReviewQueue(isAppAdmin);
   const corrections = useTrackCorrections('open', isAppAdmin || (r?.managed_track_ids.length ?? 0) > 0);
   const queue = useAdminQueue(staff, isAppAdmin ? 'admin' : 'moderator');
   const support = useSupportInbox(staff);
@@ -264,6 +266,13 @@ export default function AdminScreen() {
             detail={`${disputes.data?.length ?? 0} litige${(disputes.data?.length ?? 0) > 1 ? 's' : ''} · ${pendingTickets.data?.length ?? 0} ticket${(pendingTickets.data?.length ?? 0) > 1 ? 's' : ''} à vérifier · ${suspects.data?.length ?? 0} suspect${(suspects.data?.length ?? 0) > 1 ? 's' : ''}`}
             alert={(disputes.data?.length ?? 0) + (pendingTickets.data?.length ?? 0) + (suspects.data?.length ?? 0) > 0}
             onPress={() => router.push('/admin/results')}
+          />
+          <MenuRow
+            icon={icons.timer}
+            title="Chronos importés"
+            detail={`${timingReview.data?.length ?? 0} temps à valider avant le classement (top 5, signalés, refusés d’office)`}
+            alert={(timingReview.data?.length ?? 0) > 0}
+            onPress={() => router.push('/admin/timing')}
           />
           <MenuRow
             icon={icons.trophy}
