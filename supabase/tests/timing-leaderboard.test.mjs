@@ -13,8 +13,9 @@ after(async () => { await t.db.close(); });
 const row = (key, date, best) => ({ key, label: key, date, kart: 'Adult', position: 1, best_lap_ms: best });
 
 async function link(pilot, track) {
+  await t.db.query("update tracks set timing_provider = 'apex', timing_external_id = $2 where id = $1 and timing_provider is null", [track, `c-${track.slice(-8)}`]);
   await t.as(pilot);
-  return (await t.db.query(`select * from link_timing_provider('apex', $1, '254', '1')`, [track])).rows[0];
+  return (await t.db.query(`select * from link_timing_provider('apex', $1, $2, '1')`, [track, `c-${track.slice(-8)}`])).rows[0];
 }
 const importRows = async (conn, list) =>
   (await t.db.query('select import_timing_sessions($1, $2::jsonb)', [conn, JSON.stringify(list)])).rows[0];

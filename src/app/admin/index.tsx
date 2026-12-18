@@ -269,10 +269,10 @@ export default function AdminScreen() {
           />
           <MenuRow
             icon={icons.timer}
-            title="Chronos importés"
-            detail={`${timingReview.data?.length ?? 0} temps à valider avant le classement (top 5, signalés, refusés d’office)`}
+            title="Synchronisation des chronos"
+            detail={`${timingReview.data?.length ?? 0} temps à valider · fournisseurs, circuits, comptes reliés, échecs`}
             alert={(timingReview.data?.length ?? 0) > 0}
-            onPress={() => router.push('/admin/timing')}
+            onPress={() => router.push('/admin/timing-sync')}
           />
           <MenuRow
             icon={icons.trophy}

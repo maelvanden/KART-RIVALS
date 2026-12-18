@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Icon, icons } from '@/components/ui/icon';
 import { Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
-import { PROVIDER_LABELS, useImportTiming, useTimingTracks, type ImportResult } from '@/features/timing/api';
+import { PROVIDER_LABELS, timingErrorMessage, useImportTiming, useTimingTracks, type ImportResult } from '@/features/timing/api';
 import { buildApexScan, type ApexScan } from '@/features/timing/providers/apex';
 import {
   APEX_PROBE_SCRIPT,
@@ -113,7 +113,7 @@ export default function TimingConnectScreen() {
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setPhase({ name: 'done', result, scan });
     } catch (e) {
-      setPhase({ name: 'error', message: e instanceof Error ? `Enregistrement impossible : ${e.message}` : 'Enregistrement impossible.' });
+      setPhase({ name: 'error', message: timingErrorMessage(e) });
     }
   }
 

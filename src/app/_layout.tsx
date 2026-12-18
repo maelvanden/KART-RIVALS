@@ -178,6 +178,7 @@ function RootNavigator() {
         <Stack.Screen name="event/[id]" options={{ ...detailHeader, title: 'Événement' }} />
         <Stack.Screen name="admin/event" options={{ ...detailHeader, presentation: 'modal', title: 'Publier' }} />
         <Stack.Screen name="admin/index" options={{ ...detailHeader, title: 'Administration' }} />
+        <Stack.Screen name="admin/timing-sync" options={{ ...detailHeader, title: 'Synchronisation des chronos' }} />
         <Stack.Screen name="admin/timing" options={{ ...detailHeader, title: 'Chronos importés' }} />
         <Stack.Screen name="admin/reports" options={{ ...detailHeader, title: 'Signalements' }} />
         <Stack.Screen name="admin/track/[id]" options={{ ...detailHeader, title: 'Gérer la fiche' }} />

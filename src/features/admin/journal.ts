@@ -58,6 +58,19 @@ export const JOURNAL_CATEGORIES: { value: string; label: string; actions: string
   },
   { value: 'pilots', label: 'Pilotes', actions: ['revoke_verified', 'restore_verified', 'set_elo', 'adjust_points', 'grant_item', 'revoke_item', 'reset_username', 'reset_avatar'],
   },
+  {
+    value: 'timing',
+    label: 'Chronos importés',
+    actions: [
+      'timing_provider',
+      'set_track_timing',
+      'suspend_timing_connection',
+      'restore_timing_connection',
+      'transfer_timing_connection',
+      'approve_timing_session',
+      'reject_timing_session',
+    ],
+  },
   { value: 'tracks', label: 'Circuits', actions: ['create_track', 'hide_track', 'show_track', 'merge_track', 'track_correction'] },
   {
     value: 'tournaments',

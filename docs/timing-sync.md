@@ -37,6 +37,13 @@ Ajouter un fournisseur : un module dans `src/features/timing/providers/` qui pro
   Un temps déjà saisi par ticket Time Attack n'est jamais compté deux fois. **L'ELO n'en dépend pas** (il ne vient que
   des matchs entre pilotes). Ce n'est pas une certification : un pilote déterminé peut envoyer de faux temps, les
   garde-fous les rendent rares et visibles. La vraie solution reste l'accès autorisé du circuit (API Apex).
+- **Interrupteurs** (migration `…112_timing_controls.sql`) : `timing_providers.enabled` (par fournisseur) et
+  `tracks.timing_sync_enabled` (par circuit), réglables dans **Admin → Synchronisation des chronos**. Coupés, la liaison et
+  l'import sont refusés côté serveur. À couper tant qu'un accord du fournisseur manque, ou si le portail change.
+- **Un compte chronométrage = un compte Kart Rivals** par circuit (index unique sur fournisseur + centre + membre, hors
+  liaisons coupées). La liaison doit viser le circuit et l'identifiant de centre enregistrés par l'équipe. Le staff peut
+  **suspendre** une liaison (ses temps sortent des records, plus d'import), la rétablir, ou la **transférer** à un autre
+  compte ; chaque intervention est au journal admin.
 - **Rien des autres pilotes** : le classement d'une session (noms, temps) n'est jamais importé.
 - **Pas de session conservée** : la WebView est en mode privé ; « Actualiser » demande donc de se reconnecter.
 

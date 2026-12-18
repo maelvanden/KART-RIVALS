@@ -15,6 +15,7 @@ const STATUS = {
   active: { label: 'Relié', color: colors.neon, background: colors.neonDim },
   error: { label: 'Erreur', color: colors.danger, background: 'rgba(255, 59, 92, 0.14)' },
   disconnected: { label: 'Coupé', color: colors.textMuted, background: colors.surfaceAlt },
+  suspended: { label: 'Suspendu', color: colors.danger, background: 'rgba(255, 59, 92, 0.14)' },
 } as const;
 
 type Props = {
@@ -68,9 +69,15 @@ export function ConnectionCard({ connection, summary, onRefresh, onSeeSessions, 
         <Button title={`Voir mes ${summary.count} sessions`} variant="secondary" onPress={onSeeSessions} />
       ) : null}
 
+      {connection.status === 'suspended' ? (
+        <Text style={styles.error}>Cette liaison a été suspendue par l’équipe : plus d’actualisation, et ses temps ne comptent plus au classement. Contacte le support.</Text>
+      ) : null}
+
       <View style={styles.actions}>
         <View style={styles.grow}>
-          <Button title="Actualiser" onPress={onRefresh} disabled={busy} icon={<Icon name={icons.link} size={16} color={colors.onNeon} />} />
+          {connection.status !== 'suspended' ? (
+            <Button title="Actualiser" onPress={onRefresh} disabled={busy} icon={<Icon name={icons.link} size={16} color={colors.onNeon} />} />
+          ) : null}
         </View>
         <Button title="Déconnecter" variant="quiet" onPress={onDisconnect} disabled={busy} />
       </View>

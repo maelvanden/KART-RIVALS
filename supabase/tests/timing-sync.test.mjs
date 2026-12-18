@@ -9,9 +9,15 @@ after(async () => { await t.db.close(); });
 const sessionsOf = async (pilot) =>
   (await t.db.query('select * from timing_sessions where pilot_id = $1 order by session_date', [pilot])).rows;
 
+// La liaison doit viser le circuit et l'identifiant de centre enregistrés par l'équipe : on enregistre celui du test
+// (un identifiant propre à chaque circuit, car deux circuits ne partagent jamais le même centre).
 async function link(pilot, track, center = '254', member = '139993') {
+  await t.db.query(
+    'update tracks set timing_provider = $2, timing_external_id = $3 where id = $1 and timing_provider is null',
+    [track, 'apex', `${center}-${track.slice(-8)}`]);
+  const mapped = (await t.db.query('select timing_external_id as c from tracks where id = $1', [track])).rows[0].c;
   await t.as(pilot);
-  const { rows } = await t.db.query(`select * from link_timing_provider('apex', $1, $2, $3)`, [track, center, member]);
+  const { rows } = await t.db.query(`select * from link_timing_provider('apex', $1, $2, $3)`, [track, mapped, member]);
   return rows[0];
 }
 const importSessions = async (connId, list) =>
@@ -183,7 +189,7 @@ test('une erreur de synchronisation est visible sur la liaison puis disparaît �
 });
 
 test('Inwall Kart est relié à Apex (centre 254) ; les autres circuits restent incompatibles', async () => {
-  const { rows } = await t.db.query(`select name, timing_provider, timing_external_id from tracks where timing_provider is not null`);
+  const { rows } = await t.db.query(`select name, timing_provider, timing_external_id from tracks where timing_provider is not null and name not like 'Circuit test%'`);
   assert.deepEqual(rows, [{ name: 'Inwall Kart', timing_provider: 'apex', timing_external_id: '254' }]);
 });
 

@@ -15,7 +15,7 @@ export type TimingTrack = {
   timing_external_id: string;
 };
 
-export type TimingConnectionStatus = 'active' | 'error' | 'disconnected';
+export type TimingConnectionStatus = 'active' | 'error' | 'disconnected' | 'suspended';
 
 export type TimingConnection = {
   id: string;
@@ -49,22 +49,42 @@ export type ImportedSession = {
 
 export const PROVIDER_LABELS: Record<TimingProviderId, string> = { apex: 'Apex Timing' };
 
-/** Circuits dont le fournisseur de chronométrage est connu : les seuls que l'on peut relier. */
+/** Circuits dont le fournisseur de chronométrage est connu, activé, et dont la synchronisation n'est pas coupée. */
 export function useTimingTracks() {
   return useQuery({
     queryKey: ['timing', 'tracks'],
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
     queryFn: async (): Promise<TimingTrack[]> => {
       if (isDemoMode) return [];
+      // Un fournisseur coupé par l'équipe n'a plus aucun circuit proposé.
+      const providers = await supabase.from('timing_providers').select('provider').eq('enabled', true);
+      if (providers.error) throw providers.error;
+      const enabled = (providers.data ?? []).map((p) => p.provider);
+      if (enabled.length === 0) return [];
       const { data, error } = await supabase
         .from('tracks')
         .select('id, name, city, timing_provider, timing_external_id')
-        .not('timing_provider', 'is', null)
+        .in('timing_provider', enabled)
+        .eq('timing_sync_enabled', true)
         .order('name');
       if (error) throw error;
       return data as TimingTrack[];
     },
   });
+}
+
+/** Message lisible pour une erreur renvoyée par les fonctions de liaison et d'import. */
+export function timingErrorMessage(e: unknown): string {
+  const raw = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : '';
+  if (raw.includes('Member already linked')) {
+    return 'Ce compte du circuit est déjà relié à un autre compte Kart Rivals. Si c’est bien le tien, contacte le support : l’équipe peut transférer la liaison.';
+  }
+  if (raw.includes('Connection suspended')) return 'Cette liaison a été suspendue par l’équipe. Contacte le support.';
+  if (raw.includes('Provider disabled') || raw.includes('Track sync disabled')) {
+    return 'La synchronisation des chronos est momentanément coupée pour ce circuit. Réessaie plus tard.';
+  }
+  if (raw.includes('Track not compatible')) return 'Ce circuit n’est pas (ou plus) compatible avec la synchronisation.';
+  return raw ? `Enregistrement impossible : ${raw}` : 'Enregistrement impossible.';
 }
 
 /** Circuits reliés du pilote (les liaisons coupées n'apparaissent plus). */
