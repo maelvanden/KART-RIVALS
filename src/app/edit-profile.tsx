@@ -143,6 +143,12 @@ function EditProfileForm({ profile }: { profile: Profile }) {
         onPress={() => router.push('/notification-settings')}
       />
 
+      <Button
+        title="Synchronisation des chronos"
+        variant="secondary"
+        onPress={() => router.push('/timing')}
+      />
+
       {errorText ? <Text style={styles.error}>{errorText}</Text> : null}
       <Button title="Enregistrer" onPress={save} loading={update.isPending} disabled={!usernameValid || !numberValid} />
 

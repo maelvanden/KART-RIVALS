@@ -1433,6 +1433,20 @@ export function actionLabel(a: Pick<AdminAction, 'action' | 'details'>): string 
       return 'Ticket vérifié à la main : DNF (−15 ELO)';
     case 'review_cancel_time_attack':
       return 'Ticket vérifié à la main : annulé sans pénalité';
+    case 'timing_provider':
+      return `Synchronisation des chronos ${d.provider ?? ''} : ${d.enabled ? 'activée' : 'coupée'}`;
+    case 'set_track_timing':
+      return d.provider ? `Circuit relié à ${d.provider} (centre ${d.external_id ?? '?'})${d.enabled === false ? ', synchronisation coupée' : ''}` : 'Circuit dissocié du chronométrage';
+    case 'suspend_timing_connection':
+      return 'Liaison de chronométrage suspendue';
+    case 'restore_timing_connection':
+      return 'Liaison de chronométrage rétablie';
+    case 'transfer_timing_connection':
+      return 'Liaison de chronométrage transférée à un autre compte';
+    case 'approve_timing_session':
+      return 'Temps importé accepté au classement';
+    case 'reject_timing_session':
+      return 'Temps importé refusé';
     case 'track_correction':
       return `Remontée ${d.decision === 'applied' ? 'appliquée (+20 pts)' : 'rejetée'}`;
     case 'warn':

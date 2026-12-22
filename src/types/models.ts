@@ -179,6 +179,9 @@ export type TrackLapRecord = {
   rank: RankTier;
   lap_ms: number;
   set_at: string;
+  /** D'où vient le chrono : 'challenge', 'race', 'time_attack' ou 'timing_import' (importé du circuit, non certifié). */
+  source?: string | null;
+  source_id?: string | null;
 };
 
 export type PilotLapRecord = {

@@ -178,6 +178,8 @@ function RootNavigator() {
         <Stack.Screen name="event/[id]" options={{ ...detailHeader, title: 'Événement' }} />
         <Stack.Screen name="admin/event" options={{ ...detailHeader, presentation: 'modal', title: 'Publier' }} />
         <Stack.Screen name="admin/index" options={{ ...detailHeader, title: 'Administration' }} />
+        <Stack.Screen name="admin/timing-sync" options={{ ...detailHeader, title: 'Synchronisation des chronos' }} />
+        <Stack.Screen name="admin/timing" options={{ ...detailHeader, title: 'Chronos importés' }} />
         <Stack.Screen name="admin/reports" options={{ ...detailHeader, title: 'Signalements' }} />
         <Stack.Screen name="admin/track/[id]" options={{ ...detailHeader, title: 'Gérer la fiche' }} />
         <Stack.Screen name="admin/track/reviews" options={{ ...detailHeader, title: 'Avis des pilotes' }} />
@@ -213,6 +215,9 @@ function RootNavigator() {
         <Stack.Screen name="radio/index" options={{ ...detailHeader, title: 'Radio Paddock' }} />
         <Stack.Screen name="radio/[id]" options={{ ...detailHeader, title: 'Radio Paddock' }} />
         <Stack.Screen name="notification-settings" options={{ ...detailHeader, title: 'Notifications' }} />
+        <Stack.Screen name="timing/index" options={{ ...detailHeader, title: 'Synchronisation des chronos' }} />
+        <Stack.Screen name="timing/sessions" options={{ ...detailHeader, title: 'Mes sessions importées' }} />
+        <Stack.Screen name="timing/connect" options={{ ...detailHeader, presentation: 'modal', title: 'Relier un circuit' }} />
         <Stack.Screen
           name="edit-profile"
           options={{ ...detailHeader, presentation: 'modal', title: 'Modifier ma licence' }}
