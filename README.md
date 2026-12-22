@@ -226,12 +226,12 @@ d'écurie, pilote qui rejoint une session, commentaire sur une publication, reco
 tombé », à l'ancien détenteur, migrations `…_push_lap_record.sql` et `…_lap_records_all_sources.sql`). Toucher la notification ouvre l'écran concerné
 (`data.url`). Module natif : nécessite un build (pas d'Expo Go).
 
-Activité en direct Time Attack (iOS, `expo-widgets`, `src/features/time-attack/live-activity.ios.tsx`) : compte à
+Activité en direct Time Attack (iOS, `expo-widgets`, `src/features/time-attack/live-activity-native.tsx`) : compte à
 rebours des 90 min sur l'écran verrouillé et dans la Dynamic Island, démarré au check-in et terminé à la clôture de la
 session (chrono validé affiché 10 min). Extension iOS `ExpoWidgetsTarget` (`fr.kartrivals.app.ExpoWidgetsTarget`,
 groupe `group.fr.kartrivals.app`) générée par le plugin ; nécessite un build.
 
-Widget « Ma licence » (iOS, `src/features/widgets/pilot-widget.ios.tsx`, déclaré dans `app.json`) : ELO, rang et
+Widget « Ma licence » (iOS, `src/features/widgets/pilot-widget-native.tsx`, déclaré dans `app.json`) : ELO, rang et
 progression vers le rang suivant, place nationale et prochain défi (le prochain planifié, sinon celui qui attend une
 action du pilote). Petit et moyen formats sur l'écran d'accueil, rectangulaire et en ligne sur l'écran verrouillé.
 Mis à jour par l'appli à chaque changement de profil, de classement ou de défi ; vidé à la déconnexion. Toucher le

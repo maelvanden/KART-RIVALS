@@ -18,6 +18,8 @@ import {
   type GearItem,
   type GearSlot,
 } from '@/features/garage/catalog';
+import { KartViewer, useKartLivery } from '@/features/avatar/components/kart-viewer';
+import { kartLiveries } from '@/features/avatar/config';
 import { GarageDoll } from '@/features/garage/components/garage-doll';
 import { GearArt } from '@/features/garage/components/gear-art';
 import { PointsChip } from '@/features/garage/components/points-chip';
@@ -40,6 +42,7 @@ export function VirtualGarage({ profileId, editable = false }: Props) {
   const points = useMyPoints();
   const [openSlot, setOpenSlot] = useState<GearSlot | null>(null);
   const [unlocked, setUnlocked] = useState<string[]>([]);
+  const livery = useKartLivery(kartLiveries);
   const claim = useClaimEarnedGear();
   const { mutate: claimEarned } = claim;
   // Sur son propre garage : récupère les objets gagnés en jouant, et annonce les nouveaux.
@@ -86,6 +89,32 @@ export function VirtualGarage({ profileId, editable = false }: Props) {
             {unlocked.map((id) => items.find((i) => i.id === id)?.name ?? id).join(', ')}
           </Text>
         </Pressable>
+      ) : null}
+
+      {editable ? (
+        <View style={styles.kart3d}>
+          <Text variant="label">Mon kart 3D · aperçu</Text>
+          <KartViewer config={livery.current} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.liveries}>
+            {kartLiveries.map((l) => {
+              const active = l.id === livery.current.id;
+              return (
+                <Pressable
+                  key={l.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => livery.setId(l.id)}
+                  style={[styles.livery, active && styles.liveryActive]}>
+                  <View style={[styles.swatch, { backgroundColor: l.kartBody }]}>
+                    <View style={[styles.swatchCowl, { backgroundColor: l.kartCowl }]} />
+                  </View>
+                  <Text style={styles.liveryName}>{l.name}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <Text variant="caption">Glisse le doigt pour faire tourner le kart.</Text>
+        </View>
       ) : null}
 
       <GarageDoll worn={worn} width={200} onSlotPress={editable ? setOpenSlot : undefined} />
@@ -221,6 +250,13 @@ function SlotSheet({
 }
 
 const styles = StyleSheet.create({
+  kart3d: { gap: spacing.sm },
+  liveries: { gap: spacing.sm, paddingVertical: 2 },
+  livery: { alignItems: 'center', gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  liveryActive: { borderColor: colors.neon, backgroundColor: colors.selected },
+  swatch: { width: 34, height: 22, borderRadius: 6, overflow: 'hidden', alignItems: 'center' },
+  swatchCowl: { width: 12, height: 22 },
+  liveryName: { fontSize: 12, fontWeight: '700' },
   unlocked: { padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.selected, borderWidth: 1, borderColor: colors.neon },
   unlockedText: { fontWeight: '800', color: colors.neon },
   card: { gap: spacing.md },

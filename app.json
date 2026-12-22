@@ -72,12 +72,18 @@
               "name": "PilotCard",
               "displayName": "Ma licence",
               "description": "Ton ELO, ton rang et ton prochain défi.",
-              "supportedFamilies": ["systemSmall", "systemMedium", "accessoryRectangular", "accessoryInline"]
+              "supportedFamilies": [
+                "systemSmall",
+                "systemMedium",
+                "accessoryRectangular",
+                "accessoryInline"
+              ]
             }
           ]
         }
       ],
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
