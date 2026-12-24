@@ -9,9 +9,12 @@ des chronos* (`src/app/timing/`).
 1. Le pilote choisit un circuit compatible (`tracks.timing_provider` + `timing_external_id`).
 2. Une WebView **privée**, limitée au portail du fournisseur (`isAllowedApexUrl`), ouvre la page de connexion officielle :
    le pilote se connecte lui-même. L'app ne lit ni mot de passe ni champ de formulaire (testé : `apex-webview.test.mjs`).
-3. Dès qu'il ouvre **son** profil, l'app lui demande confirmation (nom du profil affiché).
-4. Après confirmation seulement, un script lit le tableau « Mes résultats » page par page (pause entre deux pages, 40
-   pages maximum), puis `buildApexScan` fusionne les pages et rattache les tours de la dernière course.
+3. Dès que la page confirme qu'il est sur **son** profil (`member_config.own_profile === true`, circuit vérifié), la
+   lecture démarre sans autre étape : plus d'écran de confirmation. Le consentement est donné avant, par le texte affiché
+   sous la page de connexion (ce qui sera lu, rien d'autre).
+4. Un script lit le tableau « Mes résultats » page par page (pause entre deux pages, 40 pages maximum), puis
+   `buildApexScan` fusionne les pages et rattache les tours de la dernière course. L'écran de progression recouvre la
+   WebView : la fenêtre de connexion n'est plus visible.
 5. `import_timing_sessions` (SQL) enregistre les sessions sans doublon (clé = identifiant de session du fournisseur),
    repère celles déjà validées par ticket (Time Attack) et ignore les lignes illisibles.
 

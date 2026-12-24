@@ -7,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Icon, icons } from '@/components/ui/icon';
 import { Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
@@ -27,7 +26,6 @@ type WebViewHandle = { injectJavaScript: (script: string) => void; reload: () =>
 
 type Phase =
   | { name: 'login' }
-  | { name: 'confirm'; memberId: string; pilotName: string }
   | { name: 'scanning'; pages: number }
   | { name: 'saving' }
   | { name: 'done'; result: ImportResult; scan: ApexScan }
@@ -41,7 +39,9 @@ const SCAN_ERRORS = {
 
 /**
  * Relier un circuit : le pilote se connecte lui-même sur la page officielle du fournisseur (WebView privée, limitée à
- * son portail), ouvre son profil, confirme, puis l'app lit ses résultats et les envoie à son compte Kart Rivals.
+ * son portail). Dès que la page confirme qu'il est sur SON profil (`own_profile`), l'app lit ses résultats sans autre
+ * étape, referme la fenêtre de connexion (écran de progression) et les envoie à son compte Kart Rivals.
+ * Le consentement est donné avant, par le texte affiché sous la page de connexion.
  */
 export default function TimingConnectScreen() {
   const { trackId } = useLocalSearchParams<{ trackId: string }>();
@@ -50,6 +50,8 @@ export default function TimingConnectScreen() {
   const webRef = useRef<WebViewHandle | null>(null);
   const pagesRef = useRef<string[]>([]);
   const memberRef = useRef('');
+  /** La page de profil peut se recharger : la lecture ne démarre qu'une fois par tentative. */
+  const startedRef = useRef(false);
   const [phase, setPhase] = useState<Phase>({ name: 'login' });
 
   const track = tracks.data?.find((t) => t.id === trackId);
@@ -75,7 +77,7 @@ export default function TimingConnectScreen() {
         setPhase({ name: 'error', message: 'Cette page ne correspond pas au circuit choisi.' });
         return;
       }
-      setPhase((p) => (p.name === 'login' || p.name === 'confirm' ? { name: 'confirm', memberId: msg.memberId, pilotName: msg.name } : p));
+      if (!startedRef.current) startScan(msg.memberId);
     } else if (msg.type === 'page') {
       pagesRef.current.push(msg.html);
       setPhase((p) => (p.name === 'scanning' ? { name: 'scanning', pages: pagesRef.current.length } : p));
@@ -87,6 +89,7 @@ export default function TimingConnectScreen() {
   }
 
   function startScan(memberId: string) {
+    startedRef.current = true;
     pagesRef.current = [];
     setPhase({ name: 'scanning', pages: 0 });
     webRef.current?.injectJavaScript(APEX_SCAN_SCRIPT);
@@ -146,24 +149,11 @@ export default function TimingConnectScreen() {
         <View style={styles.hint}>
           <Text variant="label">{provider} · {track.name}</Text>
           <Text variant="caption">
-            1. Connecte-toi avec ton compte du circuit. Ton mot de passe reste sur le site du circuit.{'\n'}
-            2. Ouvre ton profil (menu à ton nom, « Espace personnel »).
+            Connecte-toi avec ton compte du circuit : ton mot de passe reste sur le site du circuit. Une fois sur ton
+            profil, Kart Rivals lit tes résultats (dates, positions, meilleurs temps), rien d’autre, et les ajoute à ton
+            compte. Aucune donnée des autres pilotes.
           </Text>
         </View>
-      ) : null}
-
-      {phase.name === 'confirm' ? (
-        <Animated.View entering={FadeIn.duration(180)} style={styles.sheet}>
-          <Card style={styles.sheetCard}>
-            <Text variant="heading">Importer les chronos de {phase.pilotName || 'ce profil'} ?</Text>
-            <Text variant="caption">
-              Kart Rivals lit tes résultats de {track.name} (dates, positions, meilleurs temps) et les ajoute à ton compte.
-              Rien d’autre : ni mot de passe, ni données des autres pilotes.
-            </Text>
-            <Button title="Importer mes chronos" size="lg" onPress={() => startScan(phase.memberId)} />
-            <Button title="Annuler" variant="quiet" onPress={() => router.back()} />
-          </Card>
-        </Animated.View>
       ) : null}
 
       {covered ? (
@@ -204,7 +194,7 @@ export default function TimingConnectScreen() {
             <>
               <Text variant="heading">Import interrompu</Text>
               <Text variant="caption" style={styles.centerText}>{phase.message}</Text>
-              <Button title="Réessayer" onPress={() => { pagesRef.current = []; setPhase({ name: 'login' }); webRef.current?.reload(); }} />
+              <Button title="Réessayer" onPress={() => { pagesRef.current = []; startedRef.current = false; setPhase({ name: 'login' }); webRef.current?.reload(); }} />
               <Button title="Fermer" variant="quiet" onPress={() => router.back()} />
             </>
           ) : null}
@@ -221,8 +211,6 @@ const styles = StyleSheet.create({
   web: { flex: 1, backgroundColor: colors.background },
   webLoading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
   hint: { gap: spacing.xs, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.lg },
-  sheetCard: { gap: spacing.md, borderColor: colors.borderStrong },
   cover: {
     ...StyleSheet.absoluteFill,
     backgroundColor: colors.background,
