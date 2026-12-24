@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/text';
 import { PROVIDER_LABELS, timingErrorMessage, useImportTiming, useTimingTracks, type ImportResult } from '@/features/timing/api';
 import { buildApexScan, type ApexScan } from '@/features/timing/providers/apex';
 import {
+  APEX_OPEN_STATS_SCRIPT,
   APEX_PROBE_SCRIPT,
   APEX_SCAN_SCRIPT,
   apexLoginUrl,
@@ -135,7 +136,7 @@ export default function TimingConnectScreen() {
         incognito
         originWhitelist={['https://www.apex-timing.com']}
         onShouldStartLoadWithRequest={(req) => isAllowedApexUrl(req.url)}
-        injectedJavaScript={APEX_PROBE_SCRIPT}
+        injectedJavaScript={APEX_PROBE_SCRIPT + APEX_OPEN_STATS_SCRIPT}
         onMessage={onMessage}
         setSupportMultipleWindows={false}
         thirdPartyCookiesEnabled={false}
@@ -149,8 +150,8 @@ export default function TimingConnectScreen() {
         <View style={styles.hint}>
           <Text variant="label">{provider} · {track.name}</Text>
           <Text variant="caption">
-            Connecte-toi avec ton compte du circuit : ton mot de passe reste sur le site du circuit. Une fois sur ton
-            profil, Kart Rivals lit tes résultats (dates, positions, meilleurs temps), rien d’autre, et les ajoute à ton
+            Connecte-toi avec ton compte du circuit : ton mot de passe reste sur le site du circuit. Kart Rivals ouvre
+            ensuite ton profil tout seul (si besoin, touche « Statistiques pilote »), lit tes résultats (dates, positions, meilleurs temps), rien d’autre, et les ajoute à ton
             compte. Aucune donnée des autres pilotes.
           </Text>
         </View>

@@ -49,6 +49,38 @@ export const APEX_PROBE_SCRIPT = `(function () {
 })(); true;`;
 
 /**
+ * Une fois le pilote connecté, la page d'accueil de son espace propose « Statistiques pilote » : c'est ce lien qui ouvre
+ * son profil. Ce script fait ce clic à sa place (le pilote vient de se connecter pour cela), une seule fois par page,
+ * en attendant au plus 15 secondes que le menu s'affiche. Il ne lit aucun champ, ne touche ni à la page de connexion
+ * ni à la page de profil, et ne clique que sur un élément dont le texte est exactement ce libellé : si Apex change le
+ * libellé, rien ne se passe et le pilote clique lui-même (le texte d'aide le lui dit).
+ */
+export const APEX_OPEN_STATS_SCRIPT = `(function () {
+  try {
+    if (/\\/gokarts\\/(login|member)\\.php$/.test(location.pathname)) return;
+    if (window.__krOpenStats) return;
+    window.__krOpenStats = true;
+    var norm = function (t) { return (t || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/\\s+/g, ' ').trim().toLowerCase(); };
+    var label = /^statistiques? (du )?pilotes?$/;
+    var started = Date.now();
+    var timer = setInterval(function () {
+      var nodes = document.querySelectorAll('a, button, li, div, span, p');
+      var hit = null;
+      for (var i = 0; i < nodes.length; i++) {
+        if (label.test(norm(nodes[i].textContent))) hit = nodes[i];
+      }
+      if (hit) {
+        clearInterval(timer);
+        var target = hit.closest('a, button, [onclick], li') || hit;
+        target.click();
+      } else if (Date.now() - started > 15000) {
+        clearInterval(timer);
+      }
+    }, 300);
+  } catch (e) {}
+})(); true;`;
+
+/**
  * Lancé seulement après la confirmation du pilote. Lit le tableau « Mes résultats » page après page, comme le ferait
  * le pilote en cliquant sur « suivant », avec une pause entre deux pages.
  */

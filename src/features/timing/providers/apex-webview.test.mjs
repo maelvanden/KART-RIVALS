@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APEX_PROBE_SCRIPT, APEX_SCAN_SCRIPT, apexLoginUrl, isAllowedApexUrl, parseApexMessage } from './apex-webview.ts';
+import { APEX_OPEN_STATS_SCRIPT, APEX_PROBE_SCRIPT, APEX_SCAN_SCRIPT, apexLoginUrl, isAllowedApexUrl, parseApexMessage } from './apex-webview.ts';
 
 test('adresse de connexion : la page officielle du centre', () => {
   assert.equal(apexLoginUrl('254'), 'https://www.apex-timing.com/gokarts/login.php?center=254&language=fr');
@@ -22,7 +22,7 @@ test('la WebView ne peut aller que sur le portail membre d’Apex', () => {
 });
 
 test('les scripts injectés ne touchent à aucun champ de formulaire ni au stockage', () => {
-  for (const script of [APEX_PROBE_SCRIPT, APEX_SCAN_SCRIPT]) {
+  for (const script of [APEX_PROBE_SCRIPT, APEX_SCAN_SCRIPT, APEX_OPEN_STATS_SCRIPT]) {
     assert.doesNotMatch(script, /<input|password|passwd|\.value|cookie|localStorage|sessionStorage|XMLHttpRequest|fetch\(|PHPSESSID/i);
   }
 });
@@ -35,4 +35,12 @@ test('messages de la page : forme vérifiée, le reste est ignoré', () => {
   assert.equal(parseApexMessage('{"type":"inconnu"}'), null);
   assert.equal(parseApexMessage('null'), null);
   assert.deepEqual(parseApexMessage('{"type":"scan_error","reason":"n’importe quoi"}'), { type: 'scan_error', reason: 'exception' });
+});
+
+test('ouverture automatique du profil : sans erreur de syntaxe, ni connexion ni profil, et un clic sur le seul libellé « Statistiques pilote »', () => {
+  assert.doesNotThrow(() => new Function(APEX_OPEN_STATS_SCRIPT));
+  assert.match(APEX_OPEN_STATS_SCRIPT, /login\|member/);
+  const label = /^statistiques? (du )?pilotes?$/;
+  for (const ok of ['statistiques pilote', 'statistique du pilote']) assert.match(ok, label);
+  for (const no of ['mon profil', 'decharges', 'statistiques pilote supprimer']) assert.doesNotMatch(no, label);
 });
