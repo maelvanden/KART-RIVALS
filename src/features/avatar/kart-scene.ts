@@ -59,7 +59,17 @@ export class KartScene {
       removeEventListener: () => {},
       dispatchEvent: () => true,
     };
-    const renderer = new THREE.WebGLRenderer({ canvas: canvas as unknown as HTMLCanvasElement, context: gl, antialias: false });
+    // expo-gl fournit un contexte WebGL 2, mais sa classe hérite de WebGLRenderingContext : three (>= r163) le prend alors
+    // pour du WebGL 1 et refuse de démarrer. Ce test n'a lieu qu'à la construction : on masque la classe le temps de la créer.
+    const g = globalThis as { WebGLRenderingContext?: unknown };
+    const webgl1Class = g.WebGLRenderingContext;
+    g.WebGLRenderingContext = undefined;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: canvas as unknown as HTMLCanvasElement, context: gl, antialias: false });
+    } finally {
+      g.WebGLRenderingContext = webgl1Class;
+    }
     renderer.setPixelRatio(1);
     renderer.setSize(w, h, false);
     renderer.setClearColor(background, 1);
