@@ -110,8 +110,8 @@ function pilot(cfg: AvatarConfig): Rig {
   const suit = fabric(cfg.suitBase);
   const panel = paint(cfg.suitAccent, { clearcoat: 0, roughness: 0.7 });
   const white = fabric('#ECEFF4');
-  const boot = paint('#14161B', { clearcoat: 0.3, roughness: 0.5 });
-  const glove = paint('#101216', { clearcoat: 0.2, roughness: 0.6 });
+  const boot = paint(cfg.bootColor, { clearcoat: 0.3, roughness: 0.5 });
+  const glove = paint(cfg.gloveColor, { clearcoat: 0.2, roughness: 0.6 });
   const rig: Rig = { root, hip: [], knee: [], shoulder: [], elbow: [], spine: new THREE.Group(), neck: new THREE.Group() };
 
   // Jambes.
@@ -147,6 +147,13 @@ function pilot(cfg: AvatarConfig): Rig {
     spine.add(shoulderPanel);
   }
   spine.add(box(0.5, 0.16, 0.05, panel, 0, 0.9, 0.2)); // bandeau poitrine
+  // Protège-côtes : coque sur le buste, lattes devant.
+  const shellMat = paint(cfg.ribColor, { clearcoat: 0.3, roughness: 0.55 });
+  const slat = paint(cfg.ribAccent, { clearcoat: 0.3, roughness: 0.5 });
+  const vest = mesh(new THREE.CapsuleGeometry(0.32, 0.22, 8, 24), shellMat, 0, 0.48, 0);
+  vest.scale.set(1.2, 1, 0.74);
+  spine.add(vest);
+  for (const s of [-1, 1]) for (const y of [0.34, 0.46, 0.58]) spine.add(box(0.17, 0.03, 0.02, slat, s * 0.16, y, 0.238));
   // Cou, tête (casque).
   const neck = at(rig.neck, 0, 1.38, 0);
   neck.add(mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.22, 14), suit, 0, 0.0, 0));
@@ -196,12 +203,18 @@ function poseStanding(r: Rig, kind: 'podium' | 'paddock') {
 
 /** Pilote assis dans le kart : dos incliné, jambes tendues vers les pédales, mains sur le volant. */
 function poseSeated(r: Rig) {
-  r.hip.forEach((h) => { h.rotation.x = -1.3; });
-  r.knee.forEach((k) => { k.rotation.x = 1.05; });
+  // Genoux relevés de part et d'autre de la colonne de direction, pieds sur les pédales (au-dessus du plancher).
+  r.hip.forEach((h, i) => { h.rotation.x = -1.75; h.rotation.z = (i === 0 ? -1 : 1) * 0.08; });
+  r.knee.forEach((k) => {
+    k.rotation.x = 0.72;
+    const foot = k.children[k.children.length - 1];
+    foot.rotation.x = 0.7; // semelle face aux pédales
+  });
   r.spine.rotation.x = -0.3;
-  r.shoulder.forEach((s, i) => { s.rotation.x = -1.08; s.rotation.z = (i === 0 ? 1 : -1) * 0.14; });
+  r.shoulder.forEach((s, i) => { s.rotation.x = -0.9; s.rotation.z = (i === 0 ? 1 : -1) * 0.12; });
   r.elbow.forEach((e) => { e.rotation.x = -0.55; });
   r.neck.rotation.x = 0.28;
+  r.neck.scale.setScalar(1.22); // tête un peu plus grande, comme le kart d'arcade
 }
 
 // ---------------------------------------------------------------- Kart
@@ -691,6 +704,18 @@ function kart(cfg: AvatarConfig) {
   return g;
 }
 
+/** Le kart seul, ou avec son pilote assis, mains sur le volant. */
+function kartWithDriver(cfg: AvatarConfig) {
+  const g = kart(cfg);
+  if (!cfg.driver) return g;
+  const r = pilot(cfg);
+  poseSeated(r);
+  r.root.position.set(0, -0.8, -0.66);
+  r.root.scale.set(0.97, 0.88, 0.88); // un peu plus large d'épaules
+  g.add(r.root);
+  return g;
+}
+
 /** Plateau tournant sombre, liseré Volt fin. */
 function stage(radius: number, color: string) {
   const g = new THREE.Group();
@@ -753,4 +778,4 @@ export const framing: Record<AvatarConfig['pose'], { target: [number, number, nu
   paddock: { target: [0.3, 1.7, 0.2], distance: 13 },
   podium: { target: [0, 2.6, 0], distance: 12.5 },
 };
-export { kart as buildKart, pilot as buildRig };
+export { kartWithDriver as buildKart, pilot as buildRig };

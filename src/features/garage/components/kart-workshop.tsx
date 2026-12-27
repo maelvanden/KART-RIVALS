@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
-import { Icon, type IconName } from '@/components/ui/icon';
+import { Icon, icons, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { KartViewer } from '@/features/avatar/components/kart-viewer';
 import { defaultAvatar } from '@/features/avatar/config';
@@ -12,6 +12,7 @@ import { useChooseKartItem, useKartWardrobe, useMyPoints, useSetKartNumber } fro
 import { PointsChip } from '@/features/garage/components/points-chip';
 import { gearErrorMessage } from '@/features/garage/errors';
 import { kartChoices, kartConfig, ownsKartItem, type KartTab } from '@/features/garage/kart-config';
+import { useDriverLook } from '@/features/garage/use-driver-look';
 import { colors, radius, spacing } from '@/theme';
 
 /** Catégories de l'atelier. `angle` : orientation du kart qui montre le mieux la pièce. */
@@ -49,8 +50,15 @@ export function KartWorkshop() {
   const data = wardrobe.data;
   const savedNumber = data?.number ?? defaultAvatar.number;
   const number = draft ?? savedNumber;
+  const driver = useDriverLook();
+  const [withDriver, setWithDriver] = useState(true);
+  // Le pilote descend quand on change ce qu'il cache.
+  const seated = withDriver && tab !== 'seat' && tab !== 'chassis';
   // La scène 3D reconstruit le kart quand l'objet change : on le garde tant que rien ne bouge.
-  const config = useMemo(() => kartConfig(data, picks, number), [data, picks, number]);
+  const config = useMemo(
+    () => ({ ...kartConfig(data, picks, number), ...(seated ? driver : null) }),
+    [data, picks, number, seated, driver],
+  );
 
   const category = categories.find((c) => c.tab === tab)!;
   const choices = tab === 'number' ? [] : kartChoices(tab, data);
@@ -94,6 +102,20 @@ export function KartWorkshop() {
         <View style={styles.points} pointerEvents="none">
           {points.data !== undefined ? <PointsChip points={points.data} /> : null}
         </View>
+        {tab !== 'seat' && tab !== 'chassis' ? (
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: withDriver }}
+            accessibilityLabel="Afficher le pilote"
+            onPress={() => {
+              tick();
+              setWithDriver((v) => !v);
+            }}
+            style={[styles.driver, withDriver && styles.driverOn]}>
+            <Icon name={icons.helmet} size={18} color={withDriver ? colors.onNeon : colors.text} />
+            <Text style={[styles.tileText, withDriver && styles.tileTextOn]}>Pilote</Text>
+          </Pressable>
+        ) : null}
         {tab !== 'number' || data?.canSetNumber ? (
           <>
             <Arrow side="left" onPress={() => (tab === 'number' ? step(-1) : show(index - 1))} />
@@ -187,6 +209,21 @@ const styles = StyleSheet.create({
   screen: { flex: 1, padding: spacing.md, gap: spacing.md, backgroundColor: colors.background },
   stage: { flex: 1, minHeight: 180, justifyContent: 'center' },
   points: { position: 'absolute', top: spacing.sm, right: spacing.sm },
+  driver: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: 'rgba(22, 25, 32, 0.75)',
+  },
+  driverOn: { backgroundColor: colors.neon, borderColor: colors.neon },
   arrow: {
     position: 'absolute',
     top: '50%',

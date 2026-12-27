@@ -16,6 +16,13 @@ export type NeonStyle = 'none' | 'cyan' | 'pink' | 'volt' | 'violet';
 export type KartSlot = 'rims' | 'tires' | 'exhaust' | 'chassis' | 'spoiler' | 'nose' | 'decal' | 'seat' | 'lights' | 'neon';
 
 export type AvatarConfig = {
+  /** Pilote assis au volant du kart. */
+  driver: boolean;
+  gloveColor: string;
+  bootColor: string;
+  /** Protège-côtes porté par-dessus la combinaison. */
+  ribColor: string;
+  ribAccent: string;
   /** Pièces du kart. */
   rims: RimStyle;
   tires: TireStyle;
@@ -60,6 +67,11 @@ export const visorColors: Record<VisorTint, string> = {
 };
 
 export const defaultAvatar: AvatarConfig = {
+  driver: false,
+  gloveColor: '#101216',
+  bootColor: '#14161B',
+  ribColor: '#1C1F25',
+  ribAccent: '#F2F4F7',
   pose: 'track',
   helmetShape: 'aero',
   visor: 'volt',

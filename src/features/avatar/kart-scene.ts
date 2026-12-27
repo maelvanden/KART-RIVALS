@@ -29,7 +29,7 @@ export class KartScene {
     rim.position.set(-3, 5, -7);
     this.scene.add(key, fill, rim, this.holder);
     this.camera.position.set(5.2, 3.6, 6.6);
-    this.camera.lookAt(0, 0.7, 0);
+    this.camera.lookAt(0, 0.85, 0); // un peu haut : le casque du pilote reste dans le cadre
   }
 
   setKart(kart: THREE.Object3D) {
