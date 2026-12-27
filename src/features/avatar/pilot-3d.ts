@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { type AvatarConfig, visorColors } from './config';
+import { decalTexture, hoodScoop, noseShell, noseTexture, onNose, projectUV, type NoseShape } from './kart-bodywork';
 
 /**
  * Pilote 3D « Kart Rivals », style réaliste : proportions d'un vrai pilote (≈ 7,5 têtes), combinaison à panneaux,
@@ -383,41 +384,6 @@ function digits(n: number, color: string, height: number) {
   return g;
 }
 
-/** Décoration d'un ponton (flanc extérieur et dessus), dans le repère du ponton. `s` : côté (-1 ou 1). */
-function decals(style: Exclude<AvatarConfig['decal'], 'none'>, s: number) {
-  const out: THREE.Object3D[] = [];
-  const flat = (color: string) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
-  /** Polygone dessiné en (longueur vers l'avant, hauteur), posé sur le flanc. */
-  const onSide = (pts: [number, number][], m: THREE.Material, layer = 0) => {
-    const shape = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
-    const geo = new THREE.ShapeGeometry(shape);
-    geo.rotateY(-Math.PI / 2); // x de la forme → +z (avant du kart)
-    out.push(mesh(geo, m, s * (0.253 + layer * 0.002), 0, 0));
-  };
-  if (style === 'checker') {
-    const white = flat('#F4F6FA');
-    const black = flat('#0B0C0F');
-    for (let i = 0; i < 10; i++) {
-      for (let j = 0; j < 3; j++) out.push(box(0.012, 0.09, 0.12, (i + j) % 2 ? black : white, s * 0.253, (j - 1) * 0.09, -0.54 + i * 0.12));
-      for (let j = 0; j < 2; j++) out.push(box(0.11, 0.012, 0.12, (i + j) % 2 ? black : white, (j - 0.5) * 0.11, 0.243, -0.54 + i * 0.12));
-    }
-  } else if (style === 'bolts') {
-    const yellow = flat('#FFE600');
-    for (const z of [-0.45, 0.0, 0.45]) {
-      onSide([[z + 0.02, 0.17], [z + 0.2, 0.17], [z + 0.07, 0.03], [z + 0.17, 0.03], [z - 0.14, -0.17], [z - 0.03, -0.02], [z - 0.12, -0.02]], yellow);
-    }
-  } else {
-    // Flammes qui partent de l'avant du ponton vers l'arrière : orange, puis cœur jaune.
-    const flame = (k: number): [number, number][] => [
-      [0.62, -0.16 * k], [0.62, 0.16 * k], [0.3, 0.1 * k], [0.62 - 1.2 * k, 0.15 * k], [0.18, 0.02 * k],
-      [0.62 - 0.95 * k, 0], [0.24, -0.04 * k], [0.62 - 1.15 * k, -0.15 * k], [0.34, -0.11 * k],
-    ];
-    onSide(flame(1), flat('#FF6A13'));
-    onSide(flame(0.65), flat('#FFD23F'), 1);
-  }
-  return out;
-}
-
 /** Échappement, à l'arrière du kart. */
 function exhaust(style: AvatarConfig['exhaust'], steel: THREE.Material) {
   const g = new THREE.Group();
@@ -493,13 +459,26 @@ function kart(cfg: AvatarConfig) {
   // --- Plancher.
   g.add(rbox(1.75, 0.1, 3.7, 0.04, floor, 0, 0.3, 0.0));
 
-  // --- Bloc avant : pare-chocs à trois prises d'air, lame noire et feux ambrés.
-  g.add(rbox(1.82, 0.5, 0.72, 0.15, body, 0, 0.5, 1.98));
-  for (const [x, w] of [[-0.57, 0.5], [0, 0.36], [0.57, 0.5]] as const) {
+  // --- Bloc avant : carénage moulé, ou pare-chocs d'origine à trois prises d'air ; lame noire et feux.
+  const shape: NoseShape | null = cfg.nose === 'round' || cfg.nose === 'sharp' ? cfg.nose : null;
+  if (shape) {
+    const fairing = paint('#FFFFFF', { clearcoat: 1, clearcoatRoughness: 0.08, roughness: 0.24, metalness: 0.1, side: THREE.DoubleSide });
+    fairing.map = noseTexture(cfg.kartBody, cfg.kartAccent, cfg.decal === 'none' ? null : cfg.decal);
+    g.add(new THREE.Mesh(noseShell(shape), fairing));
+    // Lame avant qui suit le dessin du nez.
+    const splitter = noseShell(shape);
+    splitter.translate(0, -0.5, 0);
+    splitter.scale(1.02, 0.09, 1.025);
+    splitter.translate(0, 0.2, -0.045);
+    g.add(new THREE.Mesh(splitter, dark));
+  } else {
+    g.add(rbox(1.82, 0.5, 0.72, 0.15, body, 0, 0.5, 1.98));
+  }
+  for (const [x, w] of shape ? [] : ([[-0.57, 0.5], [0, 0.36], [0.57, 0.5]] as const)) {
     g.add(rbox(w, 0.28, 0.12, 0.08, dark, x, 0.47, 2.3));
     for (const dy of [-0.06, 0.0, 0.06]) g.add(box(w - 0.14, 0.02, 0.02, grille, x, 0.47 + dy, 2.355));
   }
-  for (const s of [-1, 1]) {
+  for (const s of shape ? [] : [-1, 1]) {
     // Pastille décorative (chevron blanc) sur le dessus du pare-chocs.
     const chev = new THREE.Group();
     for (const k of [-1, 1]) {
@@ -510,11 +489,16 @@ function kart(cfg: AvatarConfig) {
     chev.position.set(s * 0.56, 0.755, 2.06);
     g.add(chev);
   }
-  g.add(rbox(1.78, 0.05, 0.66, 0.02, dark, 0, 0.22, 2.06));
-  for (const x of [-0.7, -0.28, 0.28, 0.7]) g.add(box(0.1, 0.025, 0.02, glowMat(lamp, cfg.lights === 'origin' ? 1.6 : 2.2), x, 0.225, 2.395));
-  if (cfg.lights !== 'origin') {
-    // Optiques sur le dessus du pare-chocs.
-    for (const s of [-1, 1]) g.add(ball(0.1, glowMat(lamp, 2), s * 0.74, 0.76, 2.22, 1, 0.7, 0.7));
+  if (!shape) {
+    g.add(rbox(1.78, 0.05, 0.66, 0.02, dark, 0, 0.22, 2.06));
+    for (const x of [-0.7, -0.28, 0.28, 0.7]) g.add(box(0.1, 0.025, 0.02, glowMat(lamp, cfg.lights === 'origin' ? 1.6 : 2.2), x, 0.225, 2.395));
+  }
+  // Optiques : dessus du pare-chocs, ou encastrées dans le carénage (qui les porte aussi en ambre).
+  if (cfg.lights !== 'origin' || shape) {
+    for (const s of [-1, 1]) {
+      const p = shape ? onNose(shape, s * 0.66, 0.62) : v(s * 0.74, 0.76, 2.22);
+      g.add(ball(0.11, dark, p.x, p.y - 0.02, p.z - 0.02, 1.3, 0.6, 0.8), ball(0.085, glowMat(lamp, 2), p.x, p.y, p.z, 1.3, 0.55, 0.7));
+    }
   }
   if (cfg.lights === 'rally') {
     g.add(rod(v(-0.5, 0.86, 2.2), v(0.5, 0.86, 2.2), 0.03, dark));
@@ -522,16 +506,6 @@ function kart(cfg: AvatarConfig) {
       g.add(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.1, 20), dark, x, 0.93, 2.19).rotateX(Math.PI / 2));
       g.add(ball(0.085, glowMat(lamp, 2), x, 0.93, 2.24, 1, 1, 0.45));
     }
-  }
-  // Nez.
-  if (cfg.nose === 'round') {
-    g.add(mesh(new THREE.CapsuleGeometry(0.24, 1.3, 10, 24), body, 0, 0.5, 2.32).rotateZ(Math.PI / 2));
-  } else if (cfg.nose === 'sharp') {
-    const tip = mesh(new THREE.ConeGeometry(0.5, 0.95, 4), body, 0, 0.5, 2.75);
-    tip.geometry.rotateY(Math.PI / 4);
-    tip.rotation.x = Math.PI / 2;
-    tip.scale.set(1.9, 1, 0.55);
-    g.add(tip);
   }
   // Néons : barres sous le plancher et halo au sol.
   if (cfg.neon !== 'none') {
@@ -562,9 +536,18 @@ function kart(cfg: AvatarConfig) {
   const cowlGeo = new THREE.ExtrudeGeometry(s2, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 6, curveSegments: 20 });
   cowlGeo.rotateX(Math.PI / 2); // forme → vue de dessus (vers +z), épaisseur vers le bas
   const cowl = new THREE.Group();
-  cowl.add(new THREE.Mesh(cowlGeo, cowlMat));
-  // Double bande de course + rond de numéro.
-  for (const x of [-0.075, 0.075]) cowl.add(box(0.09, 0.012, 1.5, trim, x, 0.083, 0.03));
+  /** Peinture d'une pièce avec la décoration choisie : même vernis, le motif fait partie de la carrosserie. */
+  const decorated = (color: string, w0: number, w1: number, lanes: number[]) => {
+    if (cfg.decal === 'none') return null;
+    const m = paint('#FFFFFF', { clearcoat: 1, clearcoatRoughness: 0.08, roughness: 0.24, metalness: 0.1 });
+    m.map = decalTexture(cfg.decal, color, w0, w1, lanes);
+    return m;
+  };
+  const cowlPaint = decorated(cfg.kartCowl, -1, 1, cfg.decal === 'bolts' ? [-0.5, 0.5] : [-0.66, -0.22, 0.22, 0.66]);
+  if (cowlPaint) projectUV(cowlGeo, (x, _y, z) => [(z + 0.84) / 1.74, (x / 0.68 + 1) / 2]);
+  cowl.add(new THREE.Mesh(cowlGeo, cowlPaint ?? cowlMat));
+  // Double bande de course (remplacée par la décoration) + rond de numéro.
+  if (!cowlPaint) for (const x of [-0.075, 0.075]) cowl.add(box(0.09, 0.012, 1.5, trim, x, 0.083, 0.03));
   const roundel = new THREE.Group();
   roundel.add(mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.014, 32), paint('#F4F6FA', { clearcoat: 0.5 })));
   roundel.add(mesh(new THREE.TorusGeometry(0.17, 0.018, 8, 32), dark).rotateX(Math.PI / 2));
@@ -575,7 +558,10 @@ function kart(cfg: AvatarConfig) {
   roundel.position.set(0, 0.086, -0.44);
   cowl.add(roundel);
   if (cfg.nose === 'scoop') {
-    cowl.add(rbox(0.46, 0.2, 0.42, 0.08, cowlMat, 0, 0.15, 0.3), rbox(0.34, 0.1, 0.04, 0.02, dark, 0, 0.16, 0.52));
+    const scoop = hoodScoop();
+    const shell = cowlMat.clone();
+    shell.side = THREE.DoubleSide;
+    cowl.add(new THREE.Mesh(scoop.shell, shell), new THREE.Mesh(scoop.mouth, new THREE.MeshStandardMaterial({ color: '#050608', roughness: 0.9 })));
   }
   cowl.scale.set(1.1, 1.05, 1.08);
   cowl.position.set(0, 0.97, 1.1);
@@ -593,12 +579,23 @@ function kart(cfg: AvatarConfig) {
   }
 
   // --- Pontons latéraux : flanc plat, liseré, ouïe avant.
+  // Décoration des pontons : flanc extérieur puis dessus, déroulés sur une même texture.
+  const podPaint = decorated(cfg.kartBody, -1.2, 2.4, cfg.decal === 'bolts' ? [0] : [-0.55, 0.05, 0.65, 1.35, 1.95]);
   for (const s of [-1, 1]) {
-    const pod = rbox(0.5, 0.48, 1.5, 0.13, body, s * 1.05, 0.6, 0.08);
+    const pod = rbox(0.5, 0.48, 1.5, 0.13, podPaint ?? body, s * 1.05, 0.6, 0.08);
+    if (podPaint) {
+      projectUV(pod.geometry, (x, y, z) => {
+        // Longueur parcourue autour de la section, depuis le milieu du flanc.
+        const cx = Math.max(-0.12, Math.min(0.12, x));
+        const cy = Math.max(-0.11, Math.min(0.11, y));
+        const turn = Math.atan2(y - cy, s * (x - cx));
+        const arc = cy + 0.13 * turn + (turn > 0 ? 0.12 - s * cx : 0);
+        return [(z + 0.75) / 1.5, (arc / 0.2 + 1.2) / 3.6];
+      });
+    }
     pod.rotation.x = 0.04;
     g.add(pod);
-    if (cfg.decal === 'none') g.add(box(0.015, 0.08, 1.25, trim, s * 1.305, 0.7, 0.05), box(0.015, 0.03, 1.0, trim, s * 1.305, 0.58, 0.0));
-    else pod.add(...decals(cfg.decal, s));
+    if (!podPaint) g.add(box(0.015, 0.08, 1.25, trim, s * 1.305, 0.7, 0.05), box(0.015, 0.03, 1.0, trim, s * 1.305, 0.58, 0.0));
     g.add(rbox(0.34, 0.18, 0.04, 0.04, dark, s * 1.05, 0.6, 0.84));
   }
 

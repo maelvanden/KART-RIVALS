@@ -39,6 +39,7 @@ export class KartScene {
       this.kart.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose();
+        (m.material as THREE.MeshStandardMaterial | undefined)?.map?.dispose();
       });
     }
     this.kart = kart;
