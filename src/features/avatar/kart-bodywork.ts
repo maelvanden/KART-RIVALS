@@ -3,6 +3,7 @@
  * carrosserie (texture calculée, sans <canvas>). Module pur, comme pilot-3d.
  */
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import type { DecalStyle } from './config';
 
@@ -26,9 +27,9 @@ function loft(sections: THREE.Vector3[][], closed: boolean) {
   return geo;
 }
 
-export type NoseShape = 'sprint' | 'kz' | 'endurance';
+export type NoseShape = 'sprint' | 'kz' | 'endurance' | 'aero' | 'mini' | 'vintage';
 
-export const isKartNose = (nose: string): nose is NoseShape => nose === 'sprint' || nose === 'kz' || nose === 'endurance';
+export const isKartNose = (nose: string): nose is NoseShape => Object.prototype.hasOwnProperty.call(noseHalf, nose);
 
 const pow = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e;
 const smooth = (a: number, b: number, v: number) => {
@@ -38,7 +39,7 @@ const smooth = (a: number, b: number, v: number) => {
 const bump = (v: number, at: number, width: number) => Math.exp(-(((v - at) / width) ** 2));
 
 /** Demi-largeur de chaque spoiler : il passe devant les roues avant, comme sur un kart de compétition. */
-export const noseHalf: Record<NoseShape, number> = { sprint: 1.5, kz: 1.56, endurance: 1.62 };
+export const noseHalf: Record<NoseShape, number> = { sprint: 1.5, kz: 1.56, endurance: 1.62, aero: 1.55, mini: 1.12, vintage: 0.86 };
 
 /** Cotes du spoiler à l'abscisse x : bord arrière, bord avant et hauteur. */
 function station(shape: NoseShape, x: number) {
@@ -46,13 +47,28 @@ function station(shape: NoseShape, x: number) {
   const q = Math.min(1, ax / noseHalf[shape]);
   // Au centre il revient vers le châssis ; devant les roues, il reste en avant des pneus.
   const back = 1.98 + 0.16 * smooth(0.55, 0.95, ax);
-  const front = shape === 'endurance' ? 2.72 - 0.2 * q ** 6 : 2.8 - 0.07 * q * q - 0.2 * q ** 6 - (shape === 'kz' ? 0.06 * bump(ax, 0, 0.22) : 0);
+  const front =
+    shape === 'endurance'
+      ? 2.72 - 0.2 * q ** 6
+      : shape === 'aero' // museau central avancé, pans coupés vers les extrémités
+        ? 2.9 - 0.12 * smooth(0.3, 0.42, ax) - 0.24 * Math.max(0, ax - 0.95)
+        : shape === 'mini'
+          ? 2.7 - 0.24 * q * q
+          : shape === 'vintage'
+            ? 2.82 - 0.42 * q * q
+            : 2.8 - 0.07 * q * q - 0.2 * q ** 6 - (shape === 'kz' ? 0.06 * bump(ax, 0, 0.22) : 0);
   const height =
     shape === 'sprint'
       ? 0.34 + 0.1 * bump(ax, 0.58, 0.34) - 0.06 * smooth(0.95, 1.45, ax)
       : shape === 'kz'
         ? 0.28 + 0.16 * smooth(0.22, 0.48, ax) * (1 - smooth(0.66, 0.92, ax))
-        : 0.5;
+        : shape === 'aero'
+          ? 0.26 + 0.2 * smooth(0.3, 0.44, ax) * (1 - smooth(0.82, 1.3, ax))
+          : shape === 'mini'
+            ? 0.46 - 0.14 * q * q
+            : shape === 'vintage'
+              ? 0.44 - 0.2 * q * q
+              : 0.5;
   return { back, front, height, end: Math.max(0, 1 - q ** 24) ** 0.3 };
 }
 
@@ -64,10 +80,20 @@ const PROFILE = new THREE.CatmullRomCurve3(
   'centripetal',
 );
 
+/** Profil du spoiler Aéro : des pans droits, pour des arêtes franches. */
+const facets = [[0, 0], [0.9, 0], [1, 0.1], [0.98, 0.34], [0.7, 0.52], [0.42, 0.96], [0.08, 0.92], [0, 0.55]].map(([z, y]) => new THREE.Vector3(z, y, 0));
+
+/** Point du profil à la fraction t ; pour l'Aéro, chaque pan reçoit un huitième du parcours. */
+function profileAt(shape: NoseShape, t: number) {
+  if (shape !== 'aero') return PROFILE.getPoint(t % 1);
+  const i = Math.floor((t % 1) * facets.length);
+  return new THREE.Vector3().lerpVectors(facets[i], facets[(i + 1) % facets.length], (t % 1) * facets.length - i);
+}
+
 /** Point du spoiler ; t parcourt le profil (0,25 = lèvre, 0,5 = haut de la face avant). */
 function nosePoint(shape: NoseShape, x: number, t: number) {
   const s = station(shape, x);
-  const p = PROFILE.getPoint(t % 1);
+  const p = profileAt(shape, t);
   // Aux extrémités, la section se resserre sur son milieu pour fermer la coque en arrondi.
   const z = 0.5 + (p.x - 0.5) * s.end;
   const y = 0.4 + (p.y - 0.4) * s.end;
@@ -91,7 +117,7 @@ export function noseShell(shape: NoseShape) {
   }
   const geo = loft(sections, false);
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  return geo;
+  return shape === 'aero' ? toCreasedNormals(geo, Math.PI / 9) : geo;
 }
 
 /** Distance signée à un rectangle arrondi (négative à l'intérieur). */
@@ -124,13 +150,23 @@ export function noseTexture(shape: NoseShape, color: string, accent: string, dec
               roundBox(ax - 0.95, y + 0.045, 0.12, 0.034, 0.03),
               roundBox(ax - 1.27, y + 0.01, 0.1, 0.034, 0.03),
             )
-          : roundBox(x, y - 0.075, 0.42, 0.05, 0.048);
+          : shape === 'aero'
+            ? Math.min(
+                roundBox(x, y + 0.04 + ax * 0.05, 0.24, 0.055, 0.012),
+                roundBox(ax - 0.68, y + 0.02 - (ax - 0.68) * 0.22, 0.2, 0.048 - (ax - 0.68) * 0.1, 0.01),
+                roundBox(ax - 1.24, y + 0.04, 0.15, 0.024, 0.008),
+              )
+            : shape === 'mini'
+              ? roundBox(ax - 0.34, y - 0.02, 0.2, 0.06, 0.06)
+              : shape === 'vintage'
+                ? Math.min(...[-0.05, 0.02, 0.09].map((line) => roundBox(x, y - line, 0.3, 0.018, 0.016)))
+                : roundBox(x, y - 0.075, 0.42, 0.05, 0.048);
     if (vent < 0) {
       const wire = Math.min(Math.abs(((((x + y) / 0.05) % 1) + 1) % 1 - 0.5), Math.abs(((((x - y) / 0.05) % 1) + 1) % 1 - 0.5));
       return wire < 0.09 && vent < -0.01 ? [70, 76, 88] : [6, 7, 10];
     }
     if (vent < 0.016) return trim;
-    if (shape !== 'endurance') {
+    if (shape !== 'endurance' && shape !== 'vintage') {
       // Plis de la carrosserie : deux nervures foncées encadrent le panneau central, un jonc court sous la crête.
       if (Math.abs(ax - (0.44 + (0.6 - v) * 0.3)) < 0.012 && v < 0.62) return mix(base, [0, 0, 0], 0.45);
       if (v > 0.585 && v < 0.615 && ax > 0.5) return trim;

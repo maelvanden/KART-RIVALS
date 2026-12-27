@@ -465,6 +465,12 @@ function kart(cfg: AvatarConfig) {
     const fairing = paint('#FFFFFF', { clearcoat: 1, clearcoatRoughness: 0.08, roughness: 0.24, metalness: 0.1, side: THREE.DoubleSide });
     fairing.map = noseTexture(shape, cfg.kartBody, cfg.kartAccent, cfg.decal === 'none' ? null : cfg.decal);
     g.add(new THREE.Mesh(noseShell(shape), fairing));
+    if (shape === 'vintage') {
+      // Pare-chocs tubulaire apparent, comme sur les karts d'autrefois : un arceau qui contourne le museau.
+      const bar = [v(-1.45, 0.34, 2.08), v(-1.3, 0.34, 2.5), v(-0.7, 0.34, 2.82), v(0, 0.34, 2.96), v(0.7, 0.34, 2.82), v(1.3, 0.34, 2.5), v(1.45, 0.34, 2.08)];
+      g.add(tubeAlong(bar, 0.055, steel));
+      for (const s of [-1, 1]) g.add(rod(v(s * 1.45, 0.34, 2.08), v(s * 0.45, 0.3, 1.8), 0.05, steel), rod(v(s * 0.75, 0.34, 2.8), v(s * 0.45, 0.3, 1.8), 0.04, steel));
+    }
     // Supports tubulaires du spoiler et, en KZ, dérives aux extrémités.
     for (const s of [-1, 1]) {
       g.add(rod(v(s * 0.34, 0.3, 1.7), v(s * 0.42, 0.32, 2.2), 0.04, steel));
@@ -497,7 +503,7 @@ function kart(cfg: AvatarConfig) {
   // Optiques : sur le pare-chocs d'origine, ou fixées au spoiler (un kart de course n'en a que si on en ajoute).
   if (cfg.lights !== 'origin') {
     for (const s of [-1, 1]) {
-      const p = shape ? onNose(shape, s * 0.78) : v(s * 0.74, 0.76, 2.22);
+      const p = shape ? onNose(shape, s * Math.min(0.78, noseHalf[shape] * 0.7)) : v(s * 0.74, 0.76, 2.22);
       g.add(ball(0.11, dark, p.x, p.y - 0.01, p.z - 0.02, 1.3, 0.6, 0.8), ball(0.085, glowMat(lamp, 2), p.x, p.y, p.z + 0.02, 1.3, 0.55, 0.7));
     }
   }
