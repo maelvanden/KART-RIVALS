@@ -26,53 +26,66 @@ function loft(sections: THREE.Vector3[][], closed: boolean) {
   return geo;
 }
 
-export type NoseShape = 'round' | 'sharp';
+export type NoseShape = 'sprint' | 'kz' | 'endurance';
 
-const HALF = 0.95;
-const BACK = 1.6;
-const BOTTOM = 0.25;
+export const isKartNose = (nose: string): nose is NoseShape => nose === 'sprint' || nose === 'kz' || nose === 'endurance';
+
 const pow = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e;
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const bump = (v: number, at: number, width: number) => Math.exp(-(((v - at) / width) ** 2));
 
-/** Profil (longueur, hauteur) du carénage à l'abscisse x : ligne de nez en plan, hauteur et fermeture des bouts. */
+/** Demi-largeur de chaque spoiler : il passe devant les roues avant, comme sur un kart de compétition. */
+export const noseHalf: Record<NoseShape, number> = { sprint: 1.5, kz: 1.56, endurance: 1.62 };
+
+/** Cotes du spoiler à l'abscisse x : bord arrière, bord avant et hauteur. */
 function station(shape: NoseShape, x: number) {
-  const q = Math.min(1, Math.abs(x) / HALF);
-  const end = (1 - q ** 8) ** 0.35; // les extrémités se referment en arrondi
-  const front = shape === 'round' ? 2.3 + 0.34 * Math.sqrt(1 - q * q * 0.96) : 2.16 + 0.98 * (1 - Math.sqrt(q * q + 0.004));
-  const top = shape === 'round' ? 0.78 - 0.04 * q * q : 0.76 - 0.03 * q;
-  const drop = shape === 'round' ? 0.3 : 0.68; // plongée du dessus vers l'avant
-  return {
-    zc: (BACK + front) / 2,
-    hz: ((front - BACK) / 2) * (0.55 + 0.45 * end),
-    yc: (BOTTOM + top) / 2,
-    hy: ((top - BOTTOM) / 2) * end,
-    drop,
-  };
+  const ax = Math.abs(x);
+  const q = Math.min(1, ax / noseHalf[shape]);
+  // Au centre il revient vers le châssis ; devant les roues, il reste en avant des pneus.
+  const back = 1.98 + 0.16 * smooth(0.55, 0.95, ax);
+  const front = shape === 'endurance' ? 2.72 - 0.2 * q ** 6 : 2.8 - 0.07 * q * q - 0.2 * q ** 6 - (shape === 'kz' ? 0.06 * bump(ax, 0, 0.22) : 0);
+  const height =
+    shape === 'sprint'
+      ? 0.34 + 0.1 * bump(ax, 0.58, 0.34) - 0.06 * smooth(0.95, 1.45, ax)
+      : shape === 'kz'
+        ? 0.28 + 0.16 * smooth(0.22, 0.48, ax) * (1 - smooth(0.66, 0.92, ax))
+        : 0.5;
+  return { back, front, height, end: Math.max(0, 1 - q ** 24) ** 0.3 };
 }
 
-/** Point de la surface du carénage (angle 0 = avant, π/2 = dessus). */
-function nosePoint(shape: NoseShape, x: number, angle: number) {
+const BASE = 0.19;
+/** Profil du spoiler (avancement 0 = arrière, 1 = avant ; hauteur 0 à 1) : dessous plat, lèvre, face bombée, crête. */
+const PROFILE = new THREE.CatmullRomCurve3(
+  [[0, 0], [0.92, 0], [1, 0.12], [0.96, 0.34], [0.72, 0.66], [0.38, 0.95], [0.08, 0.94], [0, 0.55]].map(([z, y]) => new THREE.Vector3(z, y, 0)),
+  true,
+  'centripetal',
+);
+
+/** Point du spoiler ; t parcourt le profil (0,25 = lèvre, 0,5 = haut de la face avant). */
+function nosePoint(shape: NoseShape, x: number, t: number) {
   const s = station(shape, x);
-  const c = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const dip = sin > 0 ? 1 - s.drop * Math.max(0, c) ** 1.5 : 1;
-  return new THREE.Vector3(x, s.yc + s.hy * pow(sin, 0.6) * dip, s.zc + s.hz * pow(c, 0.55));
+  const p = PROFILE.getPoint(t % 1);
+  // Aux extrémités, la section se resserre sur son milieu pour fermer la coque en arrondi.
+  const z = 0.5 + (p.x - 0.5) * s.end;
+  const y = 0.4 + (p.y - 0.4) * s.end;
+  return new THREE.Vector3(x, BASE + y * s.height, s.back + z * (s.front - s.back));
 }
 
 export function noseShell(shape: NoseShape) {
   const sections: THREE.Vector3[][] = [];
   const uv: number[] = [];
-  const across = 96;
-  const around = 80;
+  const half = noseHalf[shape];
+  const across = 112;
+  const around = 64;
   for (let i = 0; i <= across; i++) {
-    // Sections resserrées aux bouts, là où la forme tourne vite.
-    const x = -HALF * Math.cos((i / across) * Math.PI);
+    const x = -half * Math.cos((i / across) * Math.PI);
     sections.push(
       Array.from({ length: around + 1 }, (_, j) => {
-        const angle = -Math.PI + (j / around) * Math.PI * 2; // la couture est à l'arrière, invisible
-        // Texture déroulée selon la hauteur sur la face avant ; l'arrière reçoit une teinte unie (bords de l'image).
-        const h = pow(Math.sin(angle), 0.6);
-        uv.push((x / HALF + 1) / 2, Math.cos(angle) >= -1e-6 ? (h + 1) / 2 : h > 0 ? 1 : 0);
-        return nosePoint(shape, x, angle);
+        uv.push((x / half + 1) / 2, j / around);
+        return nosePoint(shape, x, j / around);
       }),
     );
   }
@@ -88,31 +101,98 @@ function roundBox(x: number, y: number, hw: number, hh: number, r: number) {
   return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r;
 }
 
-/** Peinture du carénage : entrées d'air grillagées cerclées, jonc de couleur, et la décoration choisie. */
-export function noseTexture(color: string, accent: string, decal: Decal | null) {
+/**
+ * Peinture du spoiler : dessous et lame noirs, entrées d'air grillagées, joncs de couleur et décoration choisie.
+ * v suit le profil (voir PROFILE) : la face avant va de 0,25 (lèvre) à 0,6.
+ */
+export function noseTexture(shape: NoseShape, color: string, accent: string, decal: Decal | null) {
   const base = hex(color);
   const trim = hex(accent);
-  return paintTexture(`nose|${color}|${accent}|${decal}`, 384, 192, (u, v) => {
-    const x = (u * 2 - 1) * HALF;
-    const h = v * 2 - 1;
-    const y = h * 0.26; // hauteur en unités du kart
-    const intake = Math.min(
-      roundBox(x, y + 0.065, 0.3, 0.078, 0.07),
-      roundBox(Math.abs(x) - 0.57, y + 0.05 - (Math.abs(x) - 0.57) * 0.12, 0.15, 0.058, 0.055),
-    );
-    if (intake < 0) {
-      // Grillage en losanges au fond de l'ouverture, plus sombre près du bord haut.
-      const wire = Math.min(Math.abs((((x + y) / 0.055) % 1 + 1) % 1 - 0.5), Math.abs((((x - y) / 0.055) % 1 + 1) % 1 - 0.5));
-      return wire < 0.09 && intake < -0.012 ? [70, 76, 88] : [7, 8, 11];
+  const half = noseHalf[shape];
+  return paintTexture(`nose|${shape}|${color}|${accent}|${decal}`, 448, 160, (u, v) => {
+    const x = (u * 2 - 1) * half;
+    const ax = Math.abs(x);
+    const y = (v - 0.4) * 0.9; // hauteur le long de la face, en unités du kart
+    if (v < 0.27 || v > 0.93) return [11, 12, 15]; // fond plat, lame et dos en plastique noir
+    if (shape === 'endurance' && v < 0.39) return v > 0.375 ? trim : [17, 18, 22]; // large bande de choc en gomme
+    const vent =
+      shape === 'sprint'
+        ? Math.min(roundBox(x, y + 0.035, 0.3, 0.05, 0.045), roundBox(ax - 1.06, y + 0.03 - (ax - 1.06) * 0.1, 0.17, 0.038, 0.035))
+        : shape === 'kz'
+          ? Math.min(
+              roundBox(ax - 0.21, y + 0.02 + (ax - 0.21) * 0.25, 0.15, 0.062, 0.03),
+              roundBox(ax - 0.95, y + 0.045, 0.12, 0.034, 0.03),
+              roundBox(ax - 1.27, y + 0.01, 0.1, 0.034, 0.03),
+            )
+          : roundBox(x, y - 0.075, 0.42, 0.05, 0.048);
+    if (vent < 0) {
+      const wire = Math.min(Math.abs(((((x + y) / 0.05) % 1) + 1) % 1 - 0.5), Math.abs(((((x - y) / 0.05) % 1) + 1) % 1 - 0.5));
+      return wire < 0.09 && vent < -0.01 ? [70, 76, 88] : [6, 7, 10];
     }
-    if (intake < 0.016) return trim;
-    if (h > 0.62 && h < 0.7 && Math.abs(x) < 0.8) return trim;
-    return decal && h > -0.9 && h < 0.98 ? paintAt(decal, base, decal === 'bolts' ? [-0.5, 0.5] : [-0.66, 0, 0.66], (h + 1) / 2, x / HALF) : base;
+    if (vent < 0.016) return trim;
+    if (shape !== 'endurance') {
+      // Plis de la carrosserie : deux nervures foncées encadrent le panneau central, un jonc court sous la crête.
+      if (Math.abs(ax - (0.44 + (0.6 - v) * 0.3)) < 0.012 && v < 0.62) return mix(base, [0, 0, 0], 0.45);
+      if (v > 0.585 && v < 0.615 && ax > 0.5) return trim;
+    }
+    if (decal === 'checker') {
+      // Damier à cases carrées aux deux extrémités, qui s'émiette vers le centre.
+      const cx = x / 0.11;
+      const cy = y / 0.11;
+      const size = smooth(0.35, 0.95, ax);
+      const inside = Math.max(Math.abs(cx - Math.floor(cx) - 0.5), Math.abs(cy - Math.floor(cy) - 0.5)) * 2 <= size;
+      return inside ? ((Math.floor(cx) + Math.floor(cy)) & 1 ? [244, 246, 250] : [12, 13, 16]) : base;
+    }
+    if (!decal) return base;
+    // Flammes et éclairs partent des extrémités vers le centre.
+    return paintAt(decal, base, decal === 'bolts' ? [0] : [-0.55, 0.05, 0.65], Math.min(1, Math.max(0, (ax / half - 0.2) / 0.8)), (v - 0.56) / 0.3);
   });
 }
 
-/** Point posé sur le dessus ou l'avant du carénage (pour y fixer un phare). */
-export const onNose = nosePoint;
+/** Point posé sur la face avant du spoiler (pour y fixer un phare). */
+export const onNose = (shape: NoseShape, x: number) => nosePoint(shape, x, 0.47);
+
+/** Trajectoire du panneau frontal (Nassau) : du spoiler jusque sous le volant. */
+const PANEL = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.56, 2.14), new THREE.Vector3(0, 0.84, 1.78), new THREE.Vector3(0, 1.04, 1.28), new THREE.Vector3(0, 1.17, 0.74)]);
+const panelWidth = (t: number) => 0.31 + 0.15 * smooth(0.25, 1, t) - 0.04 * bump(t, 0.3, 0.25);
+
+/** Point du dessus du panneau : t le long de la montée, q en travers (-1 à 1). */
+export function onPanel(t: number, q: number, lift = 0) {
+  const c = PANEL.getPoint(t);
+  const d = PANEL.getTangent(t);
+  const up = new THREE.Vector3(0, -d.z, d.y).normalize();
+  if (up.y < 0) up.negate();
+  const arch = 0.1 * (1 - q * q) + 0.022 * bump(Math.abs(q), 0.55, 0.12) + lift; // bombé, avec deux nervures
+  return c.addScaledVector(up, arch).setX(q * panelWidth(t));
+}
+
+/** Panneau frontal : coque fine, bombée, évasée vers le haut. */
+export function nassauPanel() {
+  const sections: THREE.Vector3[][] = [];
+  const uv: number[] = [];
+  for (let i = 0; i <= 32; i++) {
+    const t = i / 32;
+    const top = Array.from({ length: 25 }, (_, j) => onPanel(t, -1 + (2 * j) / 24));
+    const under = Array.from({ length: 25 }, (_, j) => onPanel(t, 1 - (2 * j) / 24, -0.055));
+    sections.push([...top, ...under]);
+    for (let j = 0; j < 25; j++) uv.push(t, j / 24);
+    for (let j = 0; j < 25; j++) uv.push(t, 1 - j / 24);
+  }
+  const geo = loft(sections, true);
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  // Bouts fermés.
+  const caps = [sections[0], sections[sections.length - 1]].map((ring) => {
+    const positions: number[] = [];
+    for (let j = 0; j < 24; j++) {
+      for (const p of [ring[j], ring[j + 1], ring[49 - j], ring[j + 1], ring[48 - j], ring[49 - j]]) positions.push(p.x, p.y, p.z);
+    }
+    const cap = new THREE.BufferGeometry();
+    cap.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    cap.computeVertexNormals();
+    return cap;
+  });
+  return { shell: geo, caps };
+}
 
 /** Écope de capot : bosse qui monte en douceur vers sa bouche, dans le repère du capot. */
 export function hoodScoop() {

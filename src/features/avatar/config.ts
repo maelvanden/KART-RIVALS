@@ -8,7 +8,7 @@ export type TireStyle = 'balloon' | 'slick' | 'whitewall' | 'glow';
 export type ExhaustStyle = 'origin' | 'twin' | 'stacks' | 'flames';
 export type ChassisFinish = 'origin' | 'black' | 'chrome' | 'gold';
 export type SpoilerStyle = 'none' | 'sport' | 'gt';
-export type NoseStyle = 'origin' | 'round' | 'sharp' | 'scoop';
+export type NoseStyle = 'origin' | 'sprint' | 'kz' | 'endurance' | 'scoop';
 export type DecalStyle = 'none' | 'checker' | 'bolts' | 'flames';
 export type SeatStyle = 'origin' | 'red' | 'white' | 'carbon';
 export type LightStyle = 'origin' | 'white' | 'blue' | 'rally';
@@ -156,8 +156,9 @@ export const kartParts: KartPart[] = (
     ['spoiler', 'sport', 'Sport', 350],
     ['spoiler', 'gt', 'GT', 700],
     ['nose', 'origin', 'Origine', 0],
-    ['nose', 'round', 'Arrondi', 300],
-    ['nose', 'sharp', 'Pointu', 300],
+    ['nose', 'sprint', 'Sprint', 300],
+    ['nose', 'kz', 'Compétition KZ', 500],
+    ['nose', 'endurance', 'Endurance', 350],
     ['nose', 'scoop', 'Prise d’air', 400],
     ['decal', 'none', 'Aucune', 0],
     ['decal', 'checker', 'Damier', 250],

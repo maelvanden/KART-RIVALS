@@ -8,9 +8,10 @@ alter table public.kart_parts add constraint kart_parts_slot_check
 
 insert into public.kart_parts (id, slot, name, price, sort) values
   ('nose-origin', 'nose', 'Origine', 0, 0),
-  ('nose-round', 'nose', 'Arrondi', 300, 1),
-  ('nose-sharp', 'nose', 'Pointu', 300, 2),
-  ('nose-scoop', 'nose', 'Prise d’air', 400, 3),
+  ('nose-sprint', 'nose', 'Sprint', 300, 1),
+  ('nose-kz', 'nose', 'Compétition KZ', 500, 2),
+  ('nose-endurance', 'nose', 'Endurance', 350, 3),
+  ('nose-scoop', 'nose', 'Prise d’air', 400, 4),
   ('decal-none', 'decal', 'Aucune', 0, 0),
   ('decal-checker', 'decal', 'Damier', 250, 1),
   ('decal-bolts', 'decal', 'Éclairs', 350, 2),

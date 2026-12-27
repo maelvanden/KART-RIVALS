@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { type AvatarConfig, visorColors } from './config';
-import { decalTexture, hoodScoop, noseShell, noseTexture, onNose, projectUV, type NoseShape } from './kart-bodywork';
+import { decalTexture, hoodScoop, isKartNose, nassauPanel, noseHalf, noseShell, noseTexture, onNose, onPanel, projectUV } from './kart-bodywork';
 
 /**
  * Pilote 3D « Kart Rivals », style réaliste : proportions d'un vrai pilote (≈ 7,5 têtes), combinaison à panneaux,
@@ -459,18 +459,19 @@ function kart(cfg: AvatarConfig) {
   // --- Plancher.
   g.add(rbox(1.75, 0.1, 3.7, 0.04, floor, 0, 0.3, 0.0));
 
-  // --- Bloc avant : carénage moulé, ou pare-chocs d'origine à trois prises d'air ; lame noire et feux.
-  const shape: NoseShape | null = cfg.nose === 'round' || cfg.nose === 'sharp' ? cfg.nose : null;
+  // --- Bloc avant : spoiler de compétition, ou pare-chocs d'origine à trois prises d'air ; lame noire et feux.
+  const shape = isKartNose(cfg.nose) ? cfg.nose : null;
   if (shape) {
     const fairing = paint('#FFFFFF', { clearcoat: 1, clearcoatRoughness: 0.08, roughness: 0.24, metalness: 0.1, side: THREE.DoubleSide });
-    fairing.map = noseTexture(cfg.kartBody, cfg.kartAccent, cfg.decal === 'none' ? null : cfg.decal);
+    fairing.map = noseTexture(shape, cfg.kartBody, cfg.kartAccent, cfg.decal === 'none' ? null : cfg.decal);
     g.add(new THREE.Mesh(noseShell(shape), fairing));
-    // Lame avant qui suit le dessin du nez.
-    const splitter = noseShell(shape);
-    splitter.translate(0, -0.5, 0);
-    splitter.scale(1.02, 0.09, 1.025);
-    splitter.translate(0, 0.2, -0.045);
-    g.add(new THREE.Mesh(splitter, dark));
+    // Supports tubulaires du spoiler et, en KZ, dérives aux extrémités.
+    for (const s of [-1, 1]) {
+      g.add(rod(v(s * 0.34, 0.3, 1.7), v(s * 0.42, 0.32, 2.2), 0.04, steel));
+      if (shape === 'kz') {
+        g.add(rbox(0.05, 0.3, 0.5, 0.02, dark, s * (noseHalf.kz + 0.02), 0.38, 2.34), box(0.055, 0.05, 0.34, trim, s * (noseHalf.kz + 0.02), 0.54, 2.32));
+      }
+    }
   } else {
     g.add(rbox(1.82, 0.5, 0.72, 0.15, body, 0, 0.5, 1.98));
   }
@@ -493,11 +494,11 @@ function kart(cfg: AvatarConfig) {
     g.add(rbox(1.78, 0.05, 0.66, 0.02, dark, 0, 0.22, 2.06));
     for (const x of [-0.7, -0.28, 0.28, 0.7]) g.add(box(0.1, 0.025, 0.02, glowMat(lamp, cfg.lights === 'origin' ? 1.6 : 2.2), x, 0.225, 2.395));
   }
-  // Optiques : dessus du pare-chocs, ou encastrées dans le carénage (qui les porte aussi en ambre).
-  if (cfg.lights !== 'origin' || shape) {
+  // Optiques : sur le pare-chocs d'origine, ou fixées au spoiler (un kart de course n'en a que si on en ajoute).
+  if (cfg.lights !== 'origin') {
     for (const s of [-1, 1]) {
-      const p = shape ? onNose(shape, s * 0.66, 0.62) : v(s * 0.74, 0.76, 2.22);
-      g.add(ball(0.11, dark, p.x, p.y - 0.02, p.z - 0.02, 1.3, 0.6, 0.8), ball(0.085, glowMat(lamp, 2), p.x, p.y, p.z, 1.3, 0.55, 0.7));
+      const p = shape ? onNose(shape, s * 0.78) : v(s * 0.74, 0.76, 2.22);
+      g.add(ball(0.11, dark, p.x, p.y - 0.01, p.z - 0.02, 1.3, 0.6, 0.8), ball(0.085, glowMat(lamp, 2), p.x, p.y, p.z + 0.02, 1.3, 0.55, 0.7));
     }
   }
   if (cfg.lights === 'rally') {
@@ -566,12 +567,35 @@ function kart(cfg: AvatarConfig) {
   cowl.scale.set(1.1, 1.05, 1.08);
   cowl.position.set(0, 0.97, 1.1);
   cowl.rotation.x = 0.32;
-  g.add(cowl);
+  if (!shape) g.add(cowl);
+  else {
+    // Panneau frontal : peint comme le capot, avec la plaque de numéro posée dessus.
+    const panel = nassauPanel();
+    const skin = decorated(cfg.kartCowl, -1, 1, cfg.decal === 'bolts' ? [-0.5, 0.5] : [-0.66, -0.22, 0.22, 0.66]);
+    const shellMat = (skin ?? cowlMat).clone();
+    shellMat.side = THREE.DoubleSide;
+    g.add(new THREE.Mesh(panel.shell, shellMat), ...panel.caps.map((c) => new THREE.Mesh(c, dark)));
+    const plate = new THREE.Group();
+    plate.add(rbox(0.4, 0.03, 0.34, 0.012, paint('#F4F6FA', { clearcoat: 0.5 })));
+    const big = digits(cfg.number, '#15171C', 0.22);
+    big.rotation.x = -Math.PI / 2;
+    big.position.y = 0.019;
+    plate.add(big);
+    const at = onPanel(0.62, 0, 0.012);
+    const ahead = onPanel(0.55, 0, 0.012);
+    plate.position.copy(at);
+    plate.rotation.x = Math.atan2(at.y - ahead.y, ahead.z - at.z);
+    g.add(plate);
+    for (const s of [-1, 1]) g.add(rod(v(s * 0.2, 0.34, 1.75), v(s * 0.2, 0.92, 1.5), 0.035, steel));
+  }
   // Dessous du capot (sombre) : soutient le col et le tableau de bord.
-  g.add(rbox(0.38, 0.42, 1.0, 0.1, dark, 0, 0.55, 1.35), rbox(1.0, 0.5, 0.45, 0.12, dark, 0, 0.7, 0.55));
+  if (!shape) g.add(rbox(0.38, 0.42, 1.0, 0.1, dark, 0, 0.55, 1.35));
+  g.add(rbox(1.0, 0.5, 0.45, 0.12, dark, 0, 0.7, 0.55));
 
   // --- Suspension avant : ressorts épais de part et d'autre du col + arceaux de couleur.
-  for (const s of [-1, 1]) {
+  // Avec un spoiler de compétition : ni ressorts ni arceaux, seulement les biellettes de direction.
+  if (shape) for (const s of [-1, 1]) g.add(rod(v(0, 0.62, 1.2), v(s * 1.0, 0.56, 1.5), 0.028, steel), rod(v(s * 0.3, 0.34, 1.45), v(s * 1.0, 0.55, 1.45), 0.05, steel));
+  for (const s of shape ? [] : [-1, 1]) {
     const sp = between(spring(0.62, cfg.kartSpring, 0.13), v(s * 0.24, 0.66, 1.32), v(s * 0.94, 0.6, 1.42));
     g.add(sp);
     g.add(tubeAlong([v(s * 0.74, 0.72, 2.1), v(s * 0.8, 0.98, 1.82), v(s * 0.82, 1.06, 1.45), v(s * 0.8, 0.9, 1.05), v(s * 0.78, 0.7, 0.9)], 0.055, frame));
