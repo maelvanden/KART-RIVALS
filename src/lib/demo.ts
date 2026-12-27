@@ -1103,6 +1103,22 @@ export const demoGearCatalog: GearItem[] = (
 /** Solde du pilote démo (modifié en place par les achats). */
 export const demoWallet = { points: 640 };
 
+/** Couleurs de kart du pilote démo (modifiées en place). */
+export const demoKart: { owned: string[]; selected: string | null } = { owned: [], selected: null };
+
+/** Achat d'une couleur en démo, mêmes codes d'erreur que buy_kart_color(). */
+export function demoBuyKartColor(id: string, price: number) {
+  if (price === 0 || demoKart.owned.includes(id)) throw new Error('ALREADY_OWNED');
+  if (demoWallet.points < price) throw new Error('NOT_ENOUGH_POINTS');
+  demoWallet.points -= price;
+  demoKart.owned.push(id);
+  demoKart.selected = id;
+}
+
+export function demoEquipKartColor(id: string) {
+  demoKart.selected = id;
+}
+
 /** Garages des pilotes démo (modifiés en place par les achats et changements d'équipement). */
 const demoGarages: Record<string, Garage> = {
   'demo-me': { owned: ['helmet-neon', 'gloves-grip'], equipped: { helmet: 'helmet-neon', gloves: 'gloves-grip' } },

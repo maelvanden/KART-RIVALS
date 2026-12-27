@@ -24,6 +24,7 @@ import {
   type GearSlot,
 } from '@/features/garage/catalog';
 import { GearArt } from '@/features/garage/components/gear-art';
+import { KartPicker } from '@/features/garage/components/kart-picker';
 import { PointsChip } from '@/features/garage/components/points-chip';
 import { gearErrorMessage } from '@/features/garage/errors';
 import { useMyProfile } from '@/features/profile/api';
@@ -46,10 +47,10 @@ function statusOf(item: GearItem, garage: Garage, points: number, rank: RankTier
   return { kind: 'buy', missing: Math.max(0, item.price - points) };
 }
 
-type Filter = GearSlot | 'all';
+type Filter = GearSlot | 'all' | 'kart';
 
 export default function ShopScreen() {
-  const params = useLocalSearchParams<{ slot?: GearSlot }>();
+  const params = useLocalSearchParams<{ slot?: GearSlot | 'kart' }>();
   const profile = useMyProfile();
   const catalog = useGearCatalog();
   const garage = useGarage(profile.data?.id);
@@ -95,10 +96,12 @@ export default function ShopScreen() {
           </Card>
 
           <Chips<Filter>
-            options={[{ value: 'all', label: 'Tout' }, ...gearSlots.map((s) => ({ value: s.slot, label: s.label }))]}
+            options={[{ value: 'all', label: 'Tout' }, { value: 'kart', label: 'Couleurs kart' }, ...gearSlots.map((s) => ({ value: s.slot, label: s.label }))]}
             value={filter}
             onChange={setFilter}
           />
+
+          {filter === 'kart' ? <KartPicker /> : null}
 
           <View style={styles.grid}>
             {items.map((item) => (

@@ -64,12 +64,23 @@ export const livery = [
   { id: 'gold', name: 'Or', helmetBase: '#F2B630', helmetStripe: '#16181B', suitBase: '#16181B', suitAccent: '#F2B630', kartBody: '#F2B630', kartCowl: '#F2B630', kartSpring: '#F29A1D', kartRim: '#F2B630', kartAccent: '#16181B', glow: '#FFC83D', visor: 'smoke' },
 ] as const;
 
-/** Livrées du kart 3D (carrosserie, capot, arceau, ressorts, jantes). */
+/** Livrées du kart 3D (carrosserie, capot, arceau, ressorts, jantes).
+ * `price` : prix affiché en démo ; en vrai, la table kart_colors fait foi (mêmes identifiants). 0 = offerte. */
 export const kartLiveries = [
-  { id: 'rosso', name: 'Rosso', kartBody: '#C8141E', kartCowl: '#C8141E', kartAccent: '#F4F6FA', kartSpring: '#F29A1D', kartRim: '#C8141E', glow: '#FF3B5C' },
-  { id: 'azur', name: 'Azur', kartBody: '#1F6FE0', kartCowl: '#F5D90A', kartAccent: '#1F6FE0', kartSpring: '#F2B21D', kartRim: '#1B1D22', glow: '#5AA9FF' },
-  { id: 'argent', name: 'Argent', kartBody: '#B9BDC4', kartCowl: '#B9BDC4', kartAccent: '#D0111B', kartSpring: '#D0111B', kartRim: '#C9CDD4', glow: '#FF3B5C' },
-  { id: 'volt', name: 'Volt', kartBody: '#2A3040', kartCowl: '#2A3040', kartAccent: '#DEFF00', kartSpring: '#DEFF00', kartRim: '#2A3040', glow: '#DEFF00' },
-  { id: 'inferno', name: 'Inferno', kartBody: '#16181D', kartCowl: '#FF6B1A', kartAccent: '#FF6B1A', kartSpring: '#FFC83D', kartRim: '#FF6B1A', glow: '#FF6B1A' },
-  { id: 'glacier', name: 'Glacier', kartBody: '#F4F6FA', kartCowl: '#5ED3FF', kartAccent: '#5ED3FF', kartSpring: '#1B6FB5', kartRim: '#F4F6FA', glow: '#5ED3FF' },
+  { id: 'rosso', name: 'Rosso', price: 0, kartBody: '#C8141E', kartCowl: '#C8141E', kartAccent: '#F4F6FA', kartSpring: '#F29A1D', kartRim: '#C8141E', glow: '#FF3B5C' },
+  { id: 'azur', name: 'Azur', price: 0, kartBody: '#1F6FE0', kartCowl: '#F5D90A', kartAccent: '#1F6FE0', kartSpring: '#F2B21D', kartRim: '#1B1D22', glow: '#5AA9FF' },
+  { id: 'argent', name: 'Argent', price: 0, kartBody: '#B9BDC4', kartCowl: '#B9BDC4', kartAccent: '#D0111B', kartSpring: '#D0111B', kartRim: '#C9CDD4', glow: '#FF3B5C' },
+  { id: 'volt', name: 'Volt', price: 0, kartBody: '#2A3040', kartCowl: '#2A3040', kartAccent: '#DEFF00', kartSpring: '#DEFF00', kartRim: '#2A3040', glow: '#DEFF00' },
+  { id: 'inferno', name: 'Inferno', price: 0, kartBody: '#16181D', kartCowl: '#FF6B1A', kartAccent: '#FF6B1A', kartSpring: '#FFC83D', kartRim: '#FF6B1A', glow: '#FF6B1A' },
+  { id: 'glacier', name: 'Glacier', price: 0, kartBody: '#F4F6FA', kartCowl: '#5ED3FF', kartAccent: '#5ED3FF', kartSpring: '#1B6FB5', kartRim: '#F4F6FA', glow: '#5ED3FF' },
+  { id: 'emeraude', name: 'Émeraude', price: 150, kartBody: '#0E9F6E', kartCowl: '#0E9F6E', kartAccent: '#F4F6FA', kartSpring: '#F2B21D', kartRim: '#1B1D22', glow: '#34E0A1' },
+  { id: 'soleil', name: 'Soleil', price: 150, kartBody: '#F5C400', kartCowl: '#F5C400', kartAccent: '#16181D', kartSpring: '#16181D', kartRim: '#16181D', glow: '#FFD93D' },
+  { id: 'nuit', name: 'Nuit', price: 150, kartBody: '#1A2A6C', kartCowl: '#1A2A6C', kartAccent: '#5ED3FF', kartSpring: '#5ED3FF', kartRim: '#C9CDD4', glow: '#5ED3FF' },
+  { id: 'bubblegum', name: 'Bubblegum', price: 250, kartBody: '#FF5FA2', kartCowl: '#F4F6FA', kartAccent: '#FF5FA2', kartSpring: '#FF5FA2', kartRim: '#FF5FA2', glow: '#FF8CC0' },
+  { id: 'lagon', name: 'Lagon', price: 250, kartBody: '#00B8B0', kartCowl: '#F4F6FA', kartAccent: '#00B8B0', kartSpring: '#FF7A59', kartRim: '#F4F6FA', glow: '#3DF5EA' },
+  { id: 'amethyste', name: 'Améthyste', price: 250, kartBody: '#7B3FE4', kartCowl: '#7B3FE4', kartAccent: '#F4F6FA', kartSpring: '#C9A2FF', kartRim: '#1B1D22', glow: '#B26BFF' },
+  { id: 'crepuscule', name: 'Crépuscule', price: 400, kartBody: '#FF5E3A', kartCowl: '#8E2C8F', kartAccent: '#FFC83D', kartSpring: '#FFC83D', kartRim: '#8E2C8F', glow: '#FF5E8A' },
+  { id: 'toxique', name: 'Toxique', price: 400, kartBody: '#16181D', kartCowl: '#7CFF2B', kartAccent: '#7CFF2B', kartSpring: '#B026FF', kartRim: '#7CFF2B', glow: '#7CFF2B' },
+  { id: 'carbone', name: 'Carbone', price: 600, kartBody: '#14161A', kartCowl: '#3B404A', kartAccent: '#D0111B', kartSpring: '#D0111B', kartRim: '#14161A', glow: '#FF3B5C' },
+  { id: 'or', name: 'Or massif', price: 900, kartBody: '#D4A017', kartCowl: '#D4A017', kartAccent: '#FFF1B8', kartSpring: '#FFF1B8', kartRim: '#D4A017', glow: '#FFC83D' },
 ] as const;

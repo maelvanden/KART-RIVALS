@@ -108,12 +108,6 @@ export function KartViewer({ config, height = 280 }: Props) {
   );
 }
 
-/** Choix de livrée sous l'aperçu (état local : rien n'est enregistré pour l'instant). */
-export function useKartLivery<T extends { id: string }>(liveries: readonly T[]) {
-  const [id, setId] = useState(liveries[0].id);
-  return { current: liveries.find((l) => l.id === id) ?? liveries[0], setId };
-}
-
 const styles = StyleSheet.create({
   frame: { borderRadius: 16, overflow: 'hidden', backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
   fallback: { alignItems: 'center', justifyContent: 'center', padding: 16 },
