@@ -77,6 +77,8 @@ export class KartScene {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer = renderer;
     this.camera.aspect = w / h;
+    // Cadre étroit ou haut : on élargit le champ pour que les spoilers les plus larges restent entiers.
+    this.camera.fov = 34 * Math.max(1, 1.35 / this.camera.aspect);
     this.camera.updateProjectionMatrix();
 
     let last = Date.now();

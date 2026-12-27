@@ -216,6 +216,8 @@ export function useChooseKartItem() {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
+    // Les choix faits en rafale avec les flèches s'enregistrent dans l'ordre.
+    scope: { id: 'kart' },
     mutationFn: async ({ id, slot, price, buy }: { id: string; slot?: KartSlot; price: number; buy: boolean }) => {
       if (isDemoMode) return demoChooseKartItem(id, slot, price, buy);
       const verb = buy ? 'buy' : 'equip';

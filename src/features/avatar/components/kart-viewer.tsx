@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import type { GLView as GLViewType } from 'expo-gl';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, StyleSheet, View } from 'react-native';
+import { PanResponder, StyleSheet, View, type DimensionValue } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import type { AvatarConfig } from '@/features/avatar/config';
@@ -27,14 +27,26 @@ try {
   loadError = e instanceof Error ? e.message : String(e);
 }
 
-type Props = { config: Partial<AvatarConfig>; height?: number };
+type Props = {
+  config: Partial<AvatarConfig>;
+  height?: DimensionValue;
+  /** Angle vers lequel le kart se tourne pour montrer une pièce ; sans lui, il tourne en continu. */
+  angle?: number;
+};
 
 /** Angle du kart : tourne seul, sauf quand le doigt le fait tourner. */
 export class Spin {
   angle = -0.6;
   private dragging = false;
   private last = 0;
+  private target: number | null = null;
+  private time = 0;
+  /** Tourne en douceur vers cet angle, puis se balance légèrement autour. */
+  aim(angle: number) {
+    this.target = angle;
+  }
   grab() {
+    this.target = null;
     this.dragging = true;
     this.last = 0;
   }
@@ -46,13 +58,19 @@ export class Spin {
     this.dragging = false;
   }
   tick(dt: number) {
-    if (!this.dragging) this.angle += dt * 0.35;
+    this.time += dt;
+    if (this.target !== null) {
+      // Par le plus court chemin.
+      const goal = this.target + Math.sin(this.time * 0.9) * 0.12;
+      const gap = Math.atan2(Math.sin(goal - this.angle), Math.cos(goal - this.angle));
+      this.angle += gap * Math.min(1, dt * 5);
+    } else if (!this.dragging) this.angle += dt * 0.35;
     return this.angle;
   }
 }
 
 /** Kart 3D en rotation lente ; glisser le doigt le fait tourner. */
-export function KartViewer({ config, height = 280 }: Props) {
+export function KartViewer({ config, height = 280, angle }: Props) {
   const [spin] = useState(() => new Spin());
   const [scene] = useState(() => (Scene ? new Scene.KartScene(spin) : null));
   const [error, setError] = useState<string | null>(loadError);
@@ -79,6 +97,9 @@ export function KartViewer({ config, height = 280 }: Props) {
     if (built.kart) scene?.setKart(built.kart);
   }, [scene, built]);
   useEffect(() => () => scene?.stop(), [scene]);
+  useEffect(() => {
+    if (angle !== undefined) spin.aim(angle);
+  }, [spin, angle]);
 
   const shownError = error ?? built.error;
   if (!GLView || !scene || shownError) {

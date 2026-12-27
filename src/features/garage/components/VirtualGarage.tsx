@@ -20,7 +20,7 @@ import {
 } from '@/features/garage/catalog';
 import { GarageDoll } from '@/features/garage/components/garage-doll';
 import { GearArt } from '@/features/garage/components/gear-art';
-import { KartPicker } from '@/features/garage/components/kart-picker';
+import { KartPreview } from '@/features/garage/components/kart-preview';
 import { PointsChip } from '@/features/garage/components/points-chip';
 import { gearErrorMessage } from '@/features/garage/errors';
 import { colors, radius, spacing } from '@/theme';
@@ -92,7 +92,7 @@ export function VirtualGarage({ profileId, editable = false }: Props) {
       {editable ? (
         <View style={styles.kart3d}>
           <Text variant="label">Mon kart 3D</Text>
-          <KartPicker />
+          <KartPreview />
         </View>
       ) : null}
 

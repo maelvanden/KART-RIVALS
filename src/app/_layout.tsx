@@ -163,6 +163,7 @@ function RootNavigator() {
         <Stack.Screen name="tournament/edit" options={{ ...detailHeader, presentation: 'modal', title: 'Modifier le tournoi' }} />
         <Stack.Screen name="time-attack" options={{ ...detailHeader, title: 'Time Attack' }} />
         <Stack.Screen name="shop" options={{ ...detailHeader, title: 'Boutique' }} />
+        <Stack.Screen name="kart" options={{ ...detailHeader, title: 'Atelier' }} />
         <Stack.Screen name="team/index" options={{ ...detailHeader, title: 'Mon Écurie' }} />
         <Stack.Screen name="team/new" options={{ ...detailHeader, presentation: 'modal', title: 'Fonder une écurie' }} />
         <Stack.Screen name="team/invite" options={{ ...detailHeader, presentation: 'modal', title: 'Recruter' }} />
