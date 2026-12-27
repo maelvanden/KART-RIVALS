@@ -1105,8 +1105,9 @@ export const demoGearCatalog: GearItem[] = (
 export const demoWallet = { points: 640 };
 
 /** Kart du pilote démo (modifié en place). */
-export const demoKart: { owned: string[]; color: string | null; parts: Partial<Record<KartSlot, string>> } = {
+export const demoKart: { owned: string[]; color: string | null; parts: Partial<Record<KartSlot, string>>; number: number | null } = {
   owned: [],
+  number: null,
   color: null,
   parts: {},
 };

@@ -40,3 +40,14 @@ test('sans les points, pas d’achat ni de montage ; il faut être connecté', a
   await t.as(null);
   await assert.rejects(t.db.query("select buy_kart_part('tires-slick')"), /PROFILE_NOT_FOUND/);
 });
+
+test('le numéro de course est gratuit, entre 0 et 99', async () => {
+  const p = await newPilot('kp_num');
+  await t.as(p);
+  await t.db.query('select set_kart_number(7)');
+  await t.db.query('select set_kart_number(99)');
+  assert.equal((await one('select number from user_kart_number where profile_id = $1', [p])).number, 99);
+  await assert.rejects(t.db.query('select set_kart_number(100)'), /INVALID_NUMBER/);
+  await assert.rejects(t.db.query('select set_kart_number(-1)'), /INVALID_NUMBER/);
+  assert.equal(await points(p), 200);
+});

@@ -134,6 +134,10 @@ export type KartWardrobe = {
   color: string | null;
   /** Pièce montée par type ; type absent = d'origine. */
   parts: Partial<Record<KartSlot, string>>;
+  /** Numéro de course choisi ; null = celui par défaut. */
+  number: number | null;
+  /** Faux sur une base sans le choix du numéro. */
+  canSetNumber: boolean;
 };
 
 // Table absente : base pas encore à jour, le garage reste utilisable avec ce qui est offert.
@@ -171,7 +175,14 @@ async function loadParts(userId: string) {
   };
 }
 
-/** Kart du pilote connecté : prix, achats, couleur et pièces montées. */
+async function loadNumber(userId: string) {
+  const { data, error } = await supabase.from('user_kart_number').select('number').eq('profile_id', userId).maybeSingle();
+  if (missingTable(error?.code)) return { number: null, canSetNumber: false };
+  if (error) throw error;
+  return { number: (data?.number as number | undefined) ?? null, canSetNumber: true };
+}
+
+/** Kart du pilote connecté : prix, achats, couleur, pièces montées et numéro. */
 export function useKartWardrobe() {
   const { userId } = useAuth();
   return useQuery({
@@ -184,10 +195,13 @@ export function useKartWardrobe() {
           owned: [...demoKart.owned],
           color: demoKart.color,
           parts: { ...demoKart.parts },
+          number: demoKart.number,
+          canSetNumber: true,
         };
       }
-      const [colors, parts] = await Promise.all([loadColors(userId!), loadParts(userId!)]);
+      const [colors, parts, plate] = await Promise.all([loadColors(userId!), loadParts(userId!), loadNumber(userId!)]);
       return {
+        ...plate,
         prices: Object.fromEntries([...colors.prices, ...parts.prices]),
         owned: [...colors.owned, ...parts.owned],
         color: colors.color,
@@ -215,5 +229,22 @@ export function useChooseKartItem() {
         queryClient.invalidateQueries({ queryKey: ['kart-colors', userId] }),
         queryClient.invalidateQueries({ queryKey: ['points', userId] }),
       ]),
+  });
+}
+
+/** Choisit le numéro de course (0 à 99, gratuit). */
+export function useSetKartNumber() {
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (number: number) => {
+      if (isDemoMode) {
+        demoKart.number = number;
+        return;
+      }
+      const { error } = await supabase.rpc('set_kart_number', { p_number: number });
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['kart-colors', userId] }),
   });
 }

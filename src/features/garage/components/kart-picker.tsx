@@ -5,16 +5,17 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Chips } from '@/components/ui/chips';
 import { Icon, icons } from '@/components/ui/icon';
+import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { KartViewer } from '@/features/avatar/components/kart-viewer';
 import { defaultAvatar, kartLiveries, kartParts, kartSlots, type AvatarConfig, type KartSlot } from '@/features/avatar/config';
-import { useChooseKartItem, useKartWardrobe, useMyPoints } from '@/features/garage/api';
+import { useChooseKartItem, useKartWardrobe, useMyPoints, useSetKartNumber } from '@/features/garage/api';
 import { gearErrorMessage } from '@/features/garage/errors';
 import { colors, radius, spacing } from '@/theme';
 
-type Tab = 'color' | KartSlot;
+type Tab = 'color' | 'number' | KartSlot;
 
-const tabs: { value: Tab; label: string }[] = [{ value: 'color', label: 'Couleur' }, ...kartSlots.map((s) => ({ value: s.slot, label: s.label }))];
+const tabs: { value: Tab; label: string }[] = [{ value: 'color', label: 'Couleur' }, { value: 'number', label: 'Numéro' }, ...kartSlots.map((s) => ({ value: s.slot, label: s.label }))];
 
 /**
  * Kart 3D, ses couleurs et ses pièces. Toucher un choix à soi le met sur le kart (enregistré) ; toucher un choix
@@ -42,17 +43,18 @@ export function KartPicker() {
     return ofSlot.find((p) => p.id === id && onSale(p)) ?? ofSlot[0];
   };
   const fitted = kartSlots.map((s) => partIn(s.slot));
-  const key = [livery.id, ...fitted.map((p) => p.id)].join('|');
+  const number = data?.number ?? defaultAvatar.number;
+  const key = [number, livery.id, ...fitted.map((p) => p.id)].join('|');
   // La scène 3D reconstruit le kart quand l'objet change : on le garde tant que les choix sont les mêmes.
   const config = useMemo<Partial<AvatarConfig>>(
-    () => ({ ...defaultAvatar, ...livery, ...Object.fromEntries(fitted.map((p) => [p.slot, p.value])) }),
+    () => ({ ...defaultAvatar, ...livery, number, ...Object.fromEntries(fitted.map((p) => [p.slot, p.value])) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- « key » résume la couleur et les pièces
     [key],
   );
 
-  const choices = (tab === 'color' ? kartLiveries : kartParts.filter((p) => p.slot === tab)).filter(onSale);
-  const current = tab === 'color' ? livery : partIn(tab);
-  const slot = tab === 'color' ? undefined : tab;
+  const slot = tab === 'color' || tab === 'number' ? undefined : tab;
+  const choices = tab === 'number' ? [] : (slot ? kartParts.filter((p) => p.slot === slot) : kartLiveries).filter(onSale);
+  const current = slot ? partIn(slot) : livery;
   const price = prices[current.id] ?? 0;
   const missing = Math.max(0, price - (points.data ?? 0));
 
@@ -81,41 +83,49 @@ export function KartPicker() {
           choose.reset();
         }}
       />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.choices}>
-        {choices.map((item) => {
-          const active = item.id === current.id;
-          const locked = !owns(item);
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={locked ? `${item.name}, ${prices[item.id]} points` : item.name}
-              accessibilityState={{ selected: active }}
-              disabled={choose.isPending}
-              onPress={() => pick(item)}
-              style={[styles.choice, active && styles.choiceActive]}>
-              {'kartBody' in item ? (
-                <View style={[styles.swatch, { backgroundColor: item.kartBody }]}>
-                  <View style={[styles.swatchCowl, { backgroundColor: item.kartCowl }]} />
-                </View>
-              ) : null}
-              <Text style={styles.name}>{item.name}</Text>
-              {locked ? (
-                <View style={styles.price}>
-                  <Icon name={icons.lock} size={10} color={colors.textMuted} />
-                  <Text style={styles.priceText}>{prices[item.id]} pts</Text>
-                </View>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      {tab === 'number' ? (
+        data?.canSetNumber ? (
+          <NumberForm key={number} current={number} />
+        ) : (
+          <Text variant="caption">Le choix du numéro arrive bientôt.</Text>
+        )
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.choices}>
+          {choices.map((item) => {
+            const active = item.id === current.id;
+            const locked = !owns(item);
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={locked ? `${item.name}, ${prices[item.id]} points` : item.name}
+                accessibilityState={{ selected: active }}
+                disabled={choose.isPending}
+                onPress={() => pick(item)}
+                style={[styles.choice, active && styles.choiceActive]}>
+                {'kartBody' in item ? (
+                  <View style={[styles.swatch, { backgroundColor: item.kartBody }]}>
+                    <View style={[styles.swatchCowl, { backgroundColor: item.kartCowl }]} />
+                  </View>
+                ) : null}
+                <Text style={styles.name}>{item.name}</Text>
+                {locked ? (
+                  <View style={styles.price}>
+                    <Icon name={icons.lock} size={10} color={colors.textMuted} />
+                    <Text style={styles.priceText}>{prices[item.id]} pts</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
       {choose.error ? (
         <Text variant="caption" style={styles.error}>
           {gearErrorMessage(choose.error)}
         </Text>
       ) : null}
-      {!owns(current) ? (
+      {tab !== 'number' && !owns(current) ? (
         <Button
           title={missing ? `${current.name} : encore ${missing} pts à gagner` : `Acheter ${current.name} pour ${price} pts`}
           onPress={buy}
@@ -128,7 +138,38 @@ export function KartPicker() {
   );
 }
 
+/** Saisie du numéro de course, de 0 à 99. */
+function NumberForm({ current }: { current: number }) {
+  const save = useSetKartNumber();
+  const [text, setText] = useState(String(current));
+  const value = /^\d{1,2}$/.test(text) ? Number(text) : null;
+  return (
+    <View style={styles.number}>
+      <Input
+        label="Mon numéro (0 à 99)"
+        value={text}
+        onChangeText={(t) => setText(t.replace(/\D/g, ''))}
+        keyboardType="number-pad"
+        maxLength={2}
+        selectTextOnFocus
+      />
+      {save.error ? (
+        <Text variant="caption" style={styles.error}>
+          {gearErrorMessage(save.error)}
+        </Text>
+      ) : null}
+      <Button
+        title="Mettre ce numéro"
+        onPress={() => save.mutate(value!)}
+        disabled={value === null || value === current}
+        loading={save.isPending}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  number: { gap: spacing.sm },
   wrap: { gap: spacing.sm },
   choices: { gap: spacing.sm, paddingVertical: 2 },
   choice: { minWidth: 72, alignItems: 'center', justifyContent: 'center', gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },

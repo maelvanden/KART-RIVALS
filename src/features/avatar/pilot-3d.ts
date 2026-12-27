@@ -383,6 +383,41 @@ function digits(n: number, color: string, height: number) {
   return g;
 }
 
+/** Décoration d'un ponton (flanc extérieur et dessus), dans le repère du ponton. `s` : côté (-1 ou 1). */
+function decals(style: Exclude<AvatarConfig['decal'], 'none'>, s: number) {
+  const out: THREE.Object3D[] = [];
+  const flat = (color: string) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+  /** Polygone dessiné en (longueur vers l'avant, hauteur), posé sur le flanc. */
+  const onSide = (pts: [number, number][], m: THREE.Material, layer = 0) => {
+    const shape = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateY(-Math.PI / 2); // x de la forme → +z (avant du kart)
+    out.push(mesh(geo, m, s * (0.253 + layer * 0.002), 0, 0));
+  };
+  if (style === 'checker') {
+    const white = flat('#F4F6FA');
+    const black = flat('#0B0C0F');
+    for (let i = 0; i < 10; i++) {
+      for (let j = 0; j < 3; j++) out.push(box(0.012, 0.09, 0.12, (i + j) % 2 ? black : white, s * 0.253, (j - 1) * 0.09, -0.54 + i * 0.12));
+      for (let j = 0; j < 2; j++) out.push(box(0.11, 0.012, 0.12, (i + j) % 2 ? black : white, (j - 0.5) * 0.11, 0.243, -0.54 + i * 0.12));
+    }
+  } else if (style === 'bolts') {
+    const yellow = flat('#FFE600');
+    for (const z of [-0.45, 0.0, 0.45]) {
+      onSide([[z + 0.02, 0.17], [z + 0.2, 0.17], [z + 0.07, 0.03], [z + 0.17, 0.03], [z - 0.14, -0.17], [z - 0.03, -0.02], [z - 0.12, -0.02]], yellow);
+    }
+  } else {
+    // Flammes qui partent de l'avant du ponton vers l'arrière : orange, puis cœur jaune.
+    const flame = (k: number): [number, number][] => [
+      [0.62, -0.16 * k], [0.62, 0.16 * k], [0.3, 0.1 * k], [0.62 - 1.2 * k, 0.15 * k], [0.18, 0.02 * k],
+      [0.62 - 0.95 * k, 0], [0.24, -0.04 * k], [0.62 - 1.15 * k, -0.15 * k], [0.34, -0.11 * k],
+    ];
+    onSide(flame(1), flat('#FF6A13'));
+    onSide(flame(0.65), flat('#FFD23F'), 1);
+  }
+  return out;
+}
+
 /** Échappement, à l'arrière du kart. */
 function exhaust(style: AvatarConfig['exhaust'], steel: THREE.Material) {
   const g = new THREE.Group();
@@ -442,7 +477,11 @@ function kart(cfg: AvatarConfig) {
   const cowlMat = paint(cfg.kartCowl, { clearcoat: 1, clearcoatRoughness: 0.08, roughness: 0.24, metalness: 0.1 });
   const trim = paint(cfg.kartAccent, { clearcoat: 1, roughness: 0.22 });
   const dark = paint('#121419', { roughness: 0.42, clearcoat: 0.5 });
-  const leather = new THREE.MeshStandardMaterial({ color: '#1C1E24', roughness: 0.62 });
+  const leather =
+    cfg.seat === 'carbon'
+      ? paint('#2A2E37', { roughness: 0.25, metalness: 0.55, clearcoat: 1 })
+      : new THREE.MeshStandardMaterial({ color: cfg.seat === 'red' ? '#B3121C' : cfg.seat === 'white' ? '#E8EAEF' : '#1C1E24', roughness: 0.62 });
+  const lamp = cfg.lights === 'white' || cfg.lights === 'rally' ? '#EAF4FF' : cfg.lights === 'blue' ? '#2F8BFF' : '#FFB020';
   const steel = metal('#C9CEDA', 0.18);
   const grille = metal('#5B626E', 0.4);
   // Finition du châssis : plancher, arceau, arceaux avant et pare-chocs arrière.
@@ -472,7 +511,41 @@ function kart(cfg: AvatarConfig) {
     g.add(chev);
   }
   g.add(rbox(1.78, 0.05, 0.66, 0.02, dark, 0, 0.22, 2.06));
-  for (const x of [-0.7, -0.28, 0.28, 0.7]) g.add(box(0.1, 0.025, 0.02, glowMat('#FFB020', 1.6), x, 0.225, 2.395));
+  for (const x of [-0.7, -0.28, 0.28, 0.7]) g.add(box(0.1, 0.025, 0.02, glowMat(lamp, cfg.lights === 'origin' ? 1.6 : 2.2), x, 0.225, 2.395));
+  if (cfg.lights !== 'origin') {
+    // Optiques sur le dessus du pare-chocs.
+    for (const s of [-1, 1]) g.add(ball(0.1, glowMat(lamp, 2), s * 0.74, 0.76, 2.22, 1, 0.7, 0.7));
+  }
+  if (cfg.lights === 'rally') {
+    g.add(rod(v(-0.5, 0.86, 2.2), v(0.5, 0.86, 2.2), 0.03, dark));
+    for (const x of [-0.39, -0.13, 0.13, 0.39]) {
+      g.add(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.1, 20), dark, x, 0.93, 2.19).rotateX(Math.PI / 2));
+      g.add(ball(0.085, glowMat(lamp, 2), x, 0.93, 2.24, 1, 1, 0.45));
+    }
+  }
+  // Nez.
+  if (cfg.nose === 'round') {
+    g.add(mesh(new THREE.CapsuleGeometry(0.24, 1.3, 10, 24), body, 0, 0.5, 2.32).rotateZ(Math.PI / 2));
+  } else if (cfg.nose === 'sharp') {
+    const tip = mesh(new THREE.ConeGeometry(0.5, 0.95, 4), body, 0, 0.5, 2.75);
+    tip.geometry.rotateY(Math.PI / 4);
+    tip.rotation.x = Math.PI / 2;
+    tip.scale.set(1.9, 1, 0.55);
+    g.add(tip);
+  }
+  // Néons : barres sous le plancher et halo au sol.
+  if (cfg.neon !== 'none') {
+    const color = { cyan: '#22E6FF', pink: '#FF3DAE', volt: '#DEFF00', violet: '#9B4DFF' }[cfg.neon];
+    const tube = glowMat(color, 2.4);
+    for (const s of [-1, 1]) g.add(box(0.07, 0.05, 2.9, tube, s * 0.9, 0.22, 0));
+    g.add(box(1.8, 0.05, 0.07, tube, 0, 0.22, 1.5), box(1.8, 0.05, 0.07, tube, 0, 0.22, -1.5));
+    for (const [w, d, opacity] of [[2.6, 4.2, 0.22], [1.8, 3.4, 0.28]] as const) {
+      const halo = mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), 0, 0.02, 0);
+      halo.rotation.x = -Math.PI / 2;
+      halo.scale.set(w / 2 + 0.2, d / 2 + 0.2, 1);
+      g.add(halo);
+    }
+  }
 
   // --- Capot en T : col étroit qui part du pare-chocs, tableau de bord large et plat devant le volant.
   const s2 = new THREE.Shape();
@@ -501,6 +574,9 @@ function kart(cfg: AvatarConfig) {
   roundel.add(num);
   roundel.position.set(0, 0.086, -0.44);
   cowl.add(roundel);
+  if (cfg.nose === 'scoop') {
+    cowl.add(rbox(0.46, 0.2, 0.42, 0.08, cowlMat, 0, 0.15, 0.3), rbox(0.34, 0.1, 0.04, 0.02, dark, 0, 0.16, 0.52));
+  }
   cowl.scale.set(1.1, 1.05, 1.08);
   cowl.position.set(0, 0.97, 1.1);
   cowl.rotation.x = 0.32;
@@ -521,7 +597,8 @@ function kart(cfg: AvatarConfig) {
     const pod = rbox(0.5, 0.48, 1.5, 0.13, body, s * 1.05, 0.6, 0.08);
     pod.rotation.x = 0.04;
     g.add(pod);
-    g.add(box(0.015, 0.08, 1.25, trim, s * 1.305, 0.7, 0.05), box(0.015, 0.03, 1.0, trim, s * 1.305, 0.58, 0.0));
+    if (cfg.decal === 'none') g.add(box(0.015, 0.08, 1.25, trim, s * 1.305, 0.7, 0.05), box(0.015, 0.03, 1.0, trim, s * 1.305, 0.58, 0.0));
+    else pod.add(...decals(cfg.decal, s));
     g.add(rbox(0.34, 0.18, 0.04, 0.04, dark, s * 1.05, 0.6, 0.84));
   }
 
