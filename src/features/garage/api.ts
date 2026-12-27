@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/auth-provider';
-import { kartLiveries } from '@/features/avatar/config';
+import { kartLiveries, kartParts, type KartSlot } from '@/features/avatar/config';
 import type { Garage, GearItem, GearSlot } from '@/features/garage/catalog';
 import {
   demoBuyGearItem,
-  demoBuyKartColor,
+  demoChooseKartItem,
   demoEquipGearItem,
-  demoEquipKartColor,
   demoGarageFor,
   demoGearCatalog,
   demoKart,
@@ -128,16 +127,51 @@ export function useClaimEarnedGear() {
 }
 
 export type KartWardrobe = {
-  /** Prix des couleurs payantes en vente, par identifiant. */
+  /** Prix en base des couleurs et des pièces, par identifiant. */
   prices: Record<string, number>;
   owned: string[];
   /** Couleur portée ; null = celle d'origine. */
-  selected: string | null;
-  /** Faux sur une base sans les couleurs payantes : seules les couleurs offertes sont proposées. */
-  available: boolean;
+  color: string | null;
+  /** Pièce montée par type ; type absent = d'origine. */
+  parts: Partial<Record<KartSlot, string>>;
 };
 
-/** Couleurs de kart du pilote connecté : prix, achats et couleur portée. */
+// Table absente : base pas encore à jour, le garage reste utilisable avec ce qui est offert.
+const missingTable = (code: string | undefined) => code === 'PGRST205' || code === '42P01';
+
+async function loadColors(userId: string) {
+  const [colors, mine, worn] = await Promise.all([
+    supabase.from('kart_colors').select('id, price'),
+    supabase.from('user_kart_colors').select('color_id').eq('profile_id', userId),
+    supabase.from('user_kart').select('color_id').eq('profile_id', userId).maybeSingle(),
+  ]);
+  const error = colors.error ?? mine.error ?? worn.error;
+  if (missingTable(error?.code)) return { prices: [], owned: [], color: null };
+  if (error) throw error;
+  return {
+    prices: colors.data!.map((r) => [r.id as string, r.price as number] as const),
+    owned: mine.data!.map((r) => r.color_id as string),
+    color: (worn.data?.color_id as string | undefined) ?? null,
+  };
+}
+
+async function loadParts(userId: string) {
+  const [catalog, mine, setup] = await Promise.all([
+    supabase.from('kart_parts').select('id, price'),
+    supabase.from('user_kart_parts').select('part_id').eq('profile_id', userId),
+    supabase.from('user_kart_setup').select('slot, part_id').eq('profile_id', userId),
+  ]);
+  const error = catalog.error ?? mine.error ?? setup.error;
+  if (missingTable(error?.code)) return { prices: [], owned: [], parts: {} };
+  if (error) throw error;
+  return {
+    prices: catalog.data!.map((r) => [r.id as string, r.price as number] as const),
+    owned: mine.data!.map((r) => r.part_id as string),
+    parts: Object.fromEntries(setup.data!.map((r) => [r.slot as KartSlot, r.part_id as string])),
+  };
+}
+
+/** Kart du pilote connecté : prix, achats, couleur et pièces montées. */
 export function useKartWardrobe() {
   const { userId } = useAuth();
   return useQuery({
@@ -146,39 +180,34 @@ export function useKartWardrobe() {
     queryFn: async (): Promise<KartWardrobe> => {
       if (isDemoMode) {
         return {
-          prices: Object.fromEntries(kartLiveries.map((l) => [l.id, l.price])),
+          prices: Object.fromEntries([...kartLiveries, ...kartParts].map((l) => [l.id, l.price])),
           owned: [...demoKart.owned],
-          selected: demoKart.selected,
-          available: true,
+          color: demoKart.color,
+          parts: { ...demoKart.parts },
         };
       }
-      const [colors, mine, worn] = await Promise.all([
-        supabase.from('kart_colors').select('id, price'),
-        supabase.from('user_kart_colors').select('color_id').eq('profile_id', userId!),
-        supabase.from('user_kart').select('color_id').eq('profile_id', userId!).maybeSingle(),
-      ]);
-      const error = colors.error ?? mine.error ?? worn.error;
-      // Table absente : base pas encore à jour, le garage reste utilisable avec les couleurs offertes.
-      if (error?.code === 'PGRST205' || error?.code === '42P01') return { prices: {}, owned: [], selected: null, available: false };
-      if (error) throw error;
+      const [colors, parts] = await Promise.all([loadColors(userId!), loadParts(userId!)]);
       return {
-        prices: Object.fromEntries(colors.data!.map((r) => [r.id as string, r.price as number])),
-        owned: mine.data!.map((r) => r.color_id as string),
-        selected: (worn.data?.color_id as string | undefined) ?? null,
-        available: true,
+        prices: Object.fromEntries([...colors.prices, ...parts.prices]),
+        owned: [...colors.owned, ...parts.owned],
+        color: colors.color,
+        parts: parts.parts,
       };
     },
   });
 }
 
-/** Achète une couleur de kart (buy = true) ou porte une couleur déjà à soi. */
-export function useChooseKartColor() {
+/** Achète (buy = true) ou monte une couleur de kart (slot absent) ou une pièce. */
+export function useChooseKartItem() {
   const { userId } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, price, buy }: { id: string; price: number; buy: boolean }) => {
-      if (isDemoMode) return buy ? demoBuyKartColor(id, price) : demoEquipKartColor(id);
-      const { error } = await supabase.rpc(buy ? 'buy_kart_color' : 'equip_kart_color', { p_color_id: id });
+    mutationFn: async ({ id, slot, price, buy }: { id: string; slot?: KartSlot; price: number; buy: boolean }) => {
+      if (isDemoMode) return demoChooseKartItem(id, slot, price, buy);
+      const verb = buy ? 'buy' : 'equip';
+      const { error } = slot
+        ? await supabase.rpc(`${verb}_kart_part`, { p_part_id: id })
+        : await supabase.rpc(`${verb}_kart_color`, { p_color_id: id });
       if (error) throw error;
     },
     onSuccess: () =>

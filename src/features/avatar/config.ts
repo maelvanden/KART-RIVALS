@@ -3,7 +3,20 @@ export type Pose = 'track' | 'paddock' | 'podium';
 export type HelmetShape = 'aero' | 'classic' | 'blade';
 export type VisorTint = 'volt' | 'ice' | 'red' | 'gold' | 'smoke';
 
+export type RimStyle = 'origin' | 'star' | 'turbine' | 'neon';
+export type TireStyle = 'balloon' | 'slick' | 'whitewall' | 'glow';
+export type ExhaustStyle = 'origin' | 'twin' | 'stacks' | 'flames';
+export type ChassisFinish = 'origin' | 'black' | 'chrome' | 'gold';
+export type SpoilerStyle = 'none' | 'sport' | 'gt';
+export type KartSlot = 'rims' | 'tires' | 'exhaust' | 'chassis' | 'spoiler';
+
 export type AvatarConfig = {
+  /** Pièces du kart. */
+  rims: RimStyle;
+  tires: TireStyle;
+  exhaust: ExhaustStyle;
+  chassis: ChassisFinish;
+  spoiler: SpoilerStyle;
   pose: Pose;
   helmetShape: HelmetShape;
   visor: VisorTint;
@@ -52,6 +65,11 @@ export const defaultAvatar: AvatarConfig = {
   glow: '#DEFF00',
   trail: true,
   number: 67,
+  rims: 'origin',
+  tires: 'balloon',
+  exhaust: 'origin',
+  chassis: 'origin',
+  spoiler: 'none',
 };
 
 /** Livrées complètes (casque, combinaison, kart, néons) : un seul geste pour changer de look. */
@@ -84,3 +102,38 @@ export const kartLiveries = [
   { id: 'carbone', name: 'Carbone', price: 600, kartBody: '#14161A', kartCowl: '#3B404A', kartAccent: '#D0111B', kartSpring: '#D0111B', kartRim: '#14161A', glow: '#FF3B5C' },
   { id: 'or', name: 'Or massif', price: 900, kartBody: '#D4A017', kartCowl: '#D4A017', kartAccent: '#FFF1B8', kartSpring: '#FFF1B8', kartRim: '#D4A017', glow: '#FFC83D' },
 ] as const;
+
+export const kartSlots: { slot: KartSlot; label: string }[] = [
+  { slot: 'rims', label: 'Jantes' },
+  { slot: 'tires', label: 'Pneus' },
+  { slot: 'exhaust', label: 'Échappement' },
+  { slot: 'chassis', label: 'Châssis' },
+  { slot: 'spoiler', label: 'Aileron' },
+];
+
+export type KartPart = { id: string; slot: KartSlot; value: string; name: string; price: number };
+
+/** Pièces du kart. La première de chaque type est d'origine (offerte). La table kart_parts fait foi pour les prix. */
+export const kartParts: KartPart[] = (
+  [
+    ['rims', 'origin', 'Origine', 0],
+    ['rims', 'star', 'Étoile', 200],
+    ['rims', 'turbine', 'Turbine', 400],
+    ['rims', 'neon', 'Néon', 700],
+    ['tires', 'balloon', 'Ballon', 0],
+    ['tires', 'slick', 'Slick', 150],
+    ['tires', 'whitewall', 'Flanc blanc', 300],
+    ['tires', 'glow', 'Liseré néon', 600],
+    ['exhaust', 'origin', 'Origine', 0],
+    ['exhaust', 'twin', 'Double sortie', 250],
+    ['exhaust', 'stacks', 'Cheminées', 400],
+    ['exhaust', 'flames', 'Crache-feu', 800],
+    ['chassis', 'origin', 'Origine', 0],
+    ['chassis', 'black', 'Noir mat', 200],
+    ['chassis', 'chrome', 'Chromé', 500],
+    ['chassis', 'gold', 'Doré', 900],
+    ['spoiler', 'none', 'Aucun', 0],
+    ['spoiler', 'sport', 'Sport', 350],
+    ['spoiler', 'gt', 'GT', 700],
+  ] as const
+).map(([slot, value, name, price]) => ({ id: `${slot}-${value}`, slot, value, name, price }));

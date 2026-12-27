@@ -205,7 +205,7 @@ function poseSeated(r: Rig) {
 
 // ---------------------------------------------------------------- Kart
 /** Pneu ballon : flancs bombés, épaules très arrondies, sculptures en V sur toute la bande de roulement. */
-function tire(radius: number, width: number) {
+function tire(radius: number, width: number, style: AvatarConfig['tires'], glow: string) {
   const hw = width / 2;
   const sh = Math.min(hw * 0.85, radius * 0.42);
   const inner = radius * 0.52;
@@ -270,13 +270,25 @@ function tire(radius: number, width: number) {
   // Gomme légèrement grise, rainures plus sombres : le V se lit comme sur un vrai pneu.
   const gum = new THREE.MeshStandardMaterial({ color: '#25262B', roughness: 0.88 });
   const groove = new THREE.MeshStandardMaterial({ color: '#08090B', roughness: 1 });
-  g.add(new THREE.Mesh(geo, gum), new THREE.Mesh(tread, groove));
+  g.add(new THREE.Mesh(geo, gum));
+  if (style === 'slick') tread.dispose();
+  else g.add(new THREE.Mesh(tread, groove));
+  if (style === 'whitewall' || style === 'glow') {
+    const band = style === 'whitewall' ? paint('#F4F6FA', { roughness: 0.5 }) : glowMat(glow, 1.8);
+    for (const sx of [-1, 1]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.7, style === 'whitewall' ? 0.05 : 0.026, 10, 56), band);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.x = sx * (hw + 0.03);
+      g.add(ring);
+    }
+  }
   return g;
 }
 
 /** Roue complète : pneu ballon + jante creuse (couleur au choix), moyeu sombre, écrous. */
-function wheel(radius: number, width: number, rimColor: string) {
-  const g = tire(radius, width);
+function wheel(radius: number, width: number, cfg: AvatarConfig) {
+  const rimColor = cfg.kartRim;
+  const g = tire(radius, width, cfg.tires, cfg.glow);
   const hw = width / 2;
   const rim = paint(rimColor, { clearcoat: 1, roughness: 0.22, metalness: 0.25 });
   const hubMat = paint('#16181D', { roughness: 0.4, clearcoat: 0.5 });
@@ -299,6 +311,26 @@ function wheel(radius: number, width: number, rimColor: string) {
     cap.rotation.z = Math.PI / 2;
     cap.position.x = sx * (hw * 0.92 + 0.07);
     g.add(lip, well, hub, cap);
+    if (cfg.rims === 'star' || cfg.rims === 'turbine') {
+      const n = cfg.rims === 'star' ? 5 : 11;
+      const spoke = metal('#E3E7EE', 0.2);
+      for (let i = 0; i < n; i++) {
+        const arm = new THREE.Group();
+        const bar = box(0.035, radius * 0.34, cfg.rims === 'star' ? 0.09 : 0.045, spoke, 0, radius * 0.31, 0);
+        if (cfg.rims === 'turbine') bar.rotation.y = 0.6;
+        arm.add(bar);
+        arm.rotation.x = (i / n) * Math.PI * 2;
+        arm.position.x = sx * (hw * 0.92 + 0.04);
+        g.add(arm);
+      }
+    } else if (cfg.rims === 'neon') {
+      for (const k of [0.45, 0.28]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * k, 0.022, 8, 48), glowMat(cfg.glow, 2));
+        ring.rotation.y = Math.PI / 2;
+        ring.position.x = sx * (hw * 0.92 + 0.05);
+        g.add(ring);
+      }
+    }
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 6), metal('#8C939E', 0.3));
@@ -351,6 +383,55 @@ function digits(n: number, color: string, height: number) {
   return g;
 }
 
+/** Échappement, à l'arrière du kart. */
+function exhaust(style: AvatarConfig['exhaust'], steel: THREE.Material) {
+  const g = new THREE.Group();
+  const soot = new THREE.MeshStandardMaterial({ color: '#08090B', roughness: 1 });
+  /** Tube d'un point à un autre, terminé par une bouche sombre. */
+  const pipe = (from: THREE.Vector3, to: THREE.Vector3, r: number, m: THREE.Material) => {
+    const dir = to.clone().sub(from).normalize();
+    g.add(rod(from, to, r, m), rod(to.clone().addScaledVector(dir, -0.02), to.clone().addScaledVector(dir, 0.005), r * 0.7, soot));
+  };
+  if (style === 'origin') {
+    pipe(v(-0.35, 0.5, -1.85), v(-0.35, 0.45, -2.15), 0.08, steel);
+  } else if (style === 'twin') {
+    for (const x of [-0.55, -0.25]) pipe(v(x, 0.55, -1.7), v(x, 0.62, -2.38), 0.11, steel);
+  } else if (style === 'stacks') {
+    const chrome = metal('#EEF1F6', 0.08);
+    for (const x of [-0.55, -0.25]) {
+      g.add(rod(v(x, 0.5, -1.6), v(x, 0.6, -1.95), 0.09, chrome));
+      pipe(v(x, 0.6, -1.95), v(x * 1.25, 1.75, -2.2), 0.09, chrome);
+    }
+  } else {
+    for (const x of [-0.55, -0.2]) {
+      pipe(v(x, 0.6, -1.7), v(x, 0.68, -2.35), 0.12, steel);
+      for (const [r, len, color] of [[0.11, 0.55, '#FF5A1F'], [0.065, 0.34, '#FFD23F']] as const) {
+        const flame = mesh(new THREE.ConeGeometry(r, len, 16), glowMat(color, 2.2), x, 0.69, -2.37 - len / 2);
+        flame.rotation.x = -Math.PI / 2;
+        g.add(flame);
+      }
+    }
+  }
+  return g;
+}
+
+/** Aileron arrière. */
+function spoiler(style: 'sport' | 'gt', body: THREE.Material, trim: THREE.Material, dark: THREE.Material) {
+  const g = new THREE.Group();
+  const gt = style === 'gt';
+  const y = gt ? 1.75 : 1.2;
+  const w = gt ? 2.5 : 1.9;
+  for (const s of [-1, 1]) {
+    g.add(rod(v(s * 0.6, 0.45, -2.1), v(s * 0.7, y, -2.3), 0.045, dark));
+    g.add(rbox(0.06, gt ? 0.42 : 0.2, 0.55, 0.02, trim, (s * w) / 2, y + (gt ? 0.08 : 0.04), -2.33));
+  }
+  const blade = rbox(w, 0.07, 0.45, 0.03, body, 0, y, -2.33);
+  blade.rotation.x = 0.16;
+  g.add(blade);
+  if (gt) g.add(rbox(w, 0.05, 0.2, 0.02, trim, 0, y + 0.22, -2.45));
+  return g;
+}
+
 /**
  * Kart d'arcade : bloc avant à trois prises d'air, capot en T (col étroit, tableau de bord large), ressorts avant
  * apparents, pontons, baquet noir, arceau, moteur, pneus ballons. Nez vers +z, roues au sol (y = 0).
@@ -364,9 +445,14 @@ function kart(cfg: AvatarConfig) {
   const leather = new THREE.MeshStandardMaterial({ color: '#1C1E24', roughness: 0.62 });
   const steel = metal('#C9CEDA', 0.18);
   const grille = metal('#5B626E', 0.4);
+  // Finition du châssis : plancher, arceau, arceaux avant et pare-chocs arrière.
+  const finish =
+    cfg.chassis === 'chrome' ? metal('#E8ECF3', 0.08) : cfg.chassis === 'gold' ? metal('#E8B422', 0.18) : cfg.chassis === 'black' ? new THREE.MeshStandardMaterial({ color: '#0B0C0F', roughness: 0.8 }) : null;
+  const frame = finish ?? trim;
+  const floor = finish ?? dark;
 
   // --- Plancher.
-  g.add(rbox(1.75, 0.1, 3.7, 0.04, dark, 0, 0.3, 0.0));
+  g.add(rbox(1.75, 0.1, 3.7, 0.04, floor, 0, 0.3, 0.0));
 
   // --- Bloc avant : pare-chocs à trois prises d'air, lame noire et feux ambrés.
   g.add(rbox(1.82, 0.5, 0.72, 0.15, body, 0, 0.5, 1.98));
@@ -426,7 +512,7 @@ function kart(cfg: AvatarConfig) {
   for (const s of [-1, 1]) {
     const sp = between(spring(0.62, cfg.kartSpring, 0.13), v(s * 0.24, 0.66, 1.32), v(s * 0.94, 0.6, 1.42));
     g.add(sp);
-    g.add(tubeAlong([v(s * 0.74, 0.72, 2.1), v(s * 0.8, 0.98, 1.82), v(s * 0.82, 1.06, 1.45), v(s * 0.8, 0.9, 1.05), v(s * 0.78, 0.7, 0.9)], 0.055, trim));
+    g.add(tubeAlong([v(s * 0.74, 0.72, 2.1), v(s * 0.8, 0.98, 1.82), v(s * 0.82, 1.06, 1.45), v(s * 0.8, 0.9, 1.05), v(s * 0.78, 0.7, 0.9)], 0.055, frame));
     g.add(rod(v(s * 0.3, 0.42, 1.45), v(s * 1.0, 0.58, 1.45), 0.05, steel)); // bras
   }
 
@@ -462,8 +548,8 @@ function kart(cfg: AvatarConfig) {
   cage.add(new THREE.LineCurve3(v(-0.36, 1.96, zc - 0.06), v(0.36, 1.96, zc - 0.06)));
   cage.add(new THREE.QuadraticBezierCurve3(v(0.36, 1.96, zc - 0.06), v(0.62, 1.96, zc - 0.06), v(0.62, 1.68, zc - 0.05)));
   cage.add(new THREE.LineCurve3(v(0.62, 1.68, zc - 0.05), v(0.62, 0.4, zc)));
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(cage, 120, 0.075, 12), trim));
-  for (const s of [-1, 1]) g.add(rod(v(s * 0.62, 1.55, zc - 0.05), v(s * 0.55, 0.5, -1.95), 0.05, trim));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(cage, 120, 0.075, 12), frame));
+  for (const s of [-1, 1]) g.add(rod(v(s * 0.62, 1.55, zc - 0.05), v(s * 0.55, 0.5, -1.95), 0.05, frame));
 
   // --- Arrière : moteur (côté droit), filtre à air, amortisseurs verticaux, échappement, pare-chocs.
   g.add(rbox(0.55, 0.45, 0.6, 0.06, metal('#4A505B', 0.45), 0.5, 0.62, -1.6));
@@ -475,9 +561,10 @@ function kart(cfg: AvatarConfig) {
     sh.position.set(s * 0.82, 0.42, -1.6);
     g.add(sh);
   }
-  g.add(rod(v(-0.35, 0.5, -1.85), v(-0.35, 0.45, -2.15), 0.08, steel));
-  g.add(rbox(2.1, 0.14, 0.14, 0.06, dark, 0, 0.42, -2.12));
-  for (const s of [-1, 1]) g.add(rbox(0.12, 0.12, 0.3, 0.05, dark, s * 0.8, 0.42, -1.95));
+  g.add(exhaust(cfg.exhaust, steel));
+  g.add(rbox(2.1, 0.14, 0.14, 0.06, floor, 0, 0.42, -2.12));
+  for (const s of [-1, 1]) g.add(rbox(0.12, 0.12, 0.3, 0.05, floor, s * 0.8, 0.42, -1.95));
+  if (cfg.spoiler !== 'none') g.add(spoiler(cfg.spoiler, body, trim, dark));
   g.add(box(0.9, 0.05, 0.03, glowMat('#FF2A3D', 1.8), 0, 0.5, -2.2));
 
   // --- Volant (au-dessus du tableau de bord).
@@ -490,9 +577,9 @@ function kart(cfg: AvatarConfig) {
 
   // --- Roues : arrière plus grosses, jantes à la couleur choisie, essieux.
   for (const s of [-1, 1]) {
-    const rear = wheel(0.66, 0.86, cfg.kartRim);
+    const rear = wheel(0.66, 0.86, cfg);
     rear.position.set(s * 1.4, 0.66, -1.38);
-    const front = wheel(0.58, 0.7, cfg.kartRim);
+    const front = wheel(0.58, 0.7, cfg);
     front.position.set(s * 1.3, 0.58, 1.45);
     g.add(rear, front);
   }

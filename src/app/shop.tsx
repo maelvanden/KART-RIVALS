@@ -96,7 +96,7 @@ export default function ShopScreen() {
           </Card>
 
           <Chips<Filter>
-            options={[{ value: 'all', label: 'Tout' }, { value: 'kart', label: 'Couleurs kart' }, ...gearSlots.map((s) => ({ value: s.slot, label: s.label }))]}
+            options={[{ value: 'all', label: 'Tout' }, { value: 'kart', label: 'Mon kart' }, ...gearSlots.map((s) => ({ value: s.slot, label: s.label }))]}
             value={filter}
             onChange={setFilter}
           />

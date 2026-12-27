@@ -15,6 +15,7 @@ import type {
   TrackLapRecord,
   TrackRecord,
 } from '@/types/models';
+import type { KartSlot } from '@/features/avatar/config';
 import type { Garage, GearItem } from '@/features/garage/catalog';
 import { rankAtLeast } from '@/theme';
 
@@ -1103,20 +1104,23 @@ export const demoGearCatalog: GearItem[] = (
 /** Solde du pilote démo (modifié en place par les achats). */
 export const demoWallet = { points: 640 };
 
-/** Couleurs de kart du pilote démo (modifiées en place). */
-export const demoKart: { owned: string[]; selected: string | null } = { owned: [], selected: null };
+/** Kart du pilote démo (modifié en place). */
+export const demoKart: { owned: string[]; color: string | null; parts: Partial<Record<KartSlot, string>> } = {
+  owned: [],
+  color: null,
+  parts: {},
+};
 
-/** Achat d'une couleur en démo, mêmes codes d'erreur que buy_kart_color(). */
-export function demoBuyKartColor(id: string, price: number) {
-  if (price === 0 || demoKart.owned.includes(id)) throw new Error('ALREADY_OWNED');
-  if (demoWallet.points < price) throw new Error('NOT_ENOUGH_POINTS');
-  demoWallet.points -= price;
-  demoKart.owned.push(id);
-  demoKart.selected = id;
-}
-
-export function demoEquipKartColor(id: string) {
-  demoKart.selected = id;
+/** Achat ou montage en démo (slot absent = couleur), mêmes codes d'erreur que la base. */
+export function demoChooseKartItem(id: string, slot: KartSlot | undefined, price: number, buy: boolean) {
+  if (buy) {
+    if (price === 0 || demoKart.owned.includes(id)) throw new Error('ALREADY_OWNED');
+    if (demoWallet.points < price) throw new Error('NOT_ENOUGH_POINTS');
+    demoWallet.points -= price;
+    demoKart.owned.push(id);
+  }
+  if (slot) demoKart.parts[slot] = id;
+  else demoKart.color = id;
 }
 
 /** Garages des pilotes démo (modifiés en place par les achats et changements d'équipement). */
