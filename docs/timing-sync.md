@@ -29,12 +29,12 @@ Ajouter un fournisseur : un module dans `src/features/timing/providers/` qui pro
 - **Aucun chrono certifié** : la lecture se fait sur le téléphone, le serveur ne peut pas la contrôler. Les sessions
   importées sont `verification = 'self_reported'`. `provider_verified` est réservé à un futur connecteur serveur ;
   aucune fonction appelable par l'app ne peut l'écrire.
-- **Classement : contrôle automatique** (migration `…111_timing_leaderboard.sql`). Un temps importé n'alimente les records du
+- **Classement : après contrôle** (migration `…111_timing_leaderboard.sql`). Un temps importé n'alimente les records du
   circuit (`lap_times_private`, source `timing_import`, mention « Importé » dans l'app) que s'il est `approved` :
   1. *Plausibilité automatique* : plus de 10 % plus rapide que le meilleur temps des autres pilotes → `rejected`
      (`implausible`), rétablissable par un admin.
-  2. *Sinon le temps compte tout de suite* : records du circuit, classement Time Attack (mention « Importé ») et
-     progression du pilote.
+  2. *Validation des places du haut* : un temps qui entrerait dans le top 5 du circuit → `pending` (`top_rank`) jusqu'à
+     l'accord d'un admin (écran **Admin → Chronos importés**). Sur un circuit qui a moins de 5 autres pilotes, tout attend.
   3. *Signalement* : « Signaler ce temps » sur la fiche du circuit ; 3 pilotes différents le remettent en `pending`
      (`reported`). Le pilote signalé ne voit pas qui a signalé.
   Un temps déjà saisi par ticket Time Attack n'est jamais compté deux fois. **L'ELO n'en dépend pas** (il ne vient que

@@ -16,7 +16,7 @@ type Props = { myId: string | null; homeTrackId: string | null };
 
 /**
  * Classement Time Attack : on choisit un circuit (le circuit favori du pilote par défaut s'il a des chronos), puis le
- * meilleur tour de chaque pilote (ticket ou import du circuit), avec l'écart au premier.
+ * meilleur tour certifié par ticket de chaque pilote, avec l'écart au premier.
  */
 export function TimeAttackBoard({ myId, homeTrackId }: Props) {
   const tracks = useTimeAttackTracks(true);
@@ -59,7 +59,7 @@ export function TimeAttackBoard({ myId, homeTrackId }: Props) {
           {track.track_name} · {track.pilots} pilote{track.pilots > 1 ? 's' : ''}
         </Text>
       ) : null}
-      <Text variant="caption">Meilleur tour de chaque pilote : certifié par ticket, ou « Importé » du chronométrage du circuit.</Text>
+      <Text variant="caption">Meilleur tour certifié par ticket de chaque pilote.</Text>
 
       {board.isLoading ? <Loading /> : null}
       {board.error ? <ErrorState error={board.error} /> : null}
@@ -72,7 +72,7 @@ export function TimeAttackBoard({ myId, homeTrackId }: Props) {
           rank={entry.rank}
           elo={0}
           // Court : la ligne partage la place avec le badge de rang.
-          subtitle={`${entry.position === 1 ? 'Record' : `+${formatGap(entry.lap_ms - (leader?.lap_ms ?? entry.lap_ms))}`}${entry.imported ? ' · Importé' : ''}`}
+          subtitle={entry.position === 1 ? 'Record' : `+${formatGap(entry.lap_ms - (leader?.lap_ms ?? entry.lap_ms))}`}
           highlighted={entry.pilot_id === myId}
           leading={
             <Text style={[styles.position, { color: podium[entry.position - 1] ?? colors.textMuted }]}>
