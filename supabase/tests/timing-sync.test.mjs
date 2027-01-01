@@ -188,9 +188,9 @@ test('une erreur de synchronisation est visible sur la liaison puis disparaît �
   assert.ok(conn.last_synced_at);
 });
 
-test('Inwall Kart (254), Loudun (307) et OnlyKart (25) sont reliés à Apex ; les autres circuits restent incompatibles', async () => {
+test('Base US (670), Inwall Kart (254), Loudun (307) et OnlyKart (25) sont reliés à Apex ; les autres circuits restent incompatibles', async () => {
   const { rows } = await t.db.query(`select name, timing_provider, timing_external_id from tracks where timing_provider is not null and name not like 'Circuit test%' order by name`);
-  assert.deepEqual(rows, [{ name: 'Inwall Kart', timing_provider: 'apex', timing_external_id: '254' }, { name: 'Karting de Loudun', timing_provider: 'apex', timing_external_id: '307' }, { name: 'OnlyKart', timing_provider: 'apex', timing_external_id: '25' }]);
+  assert.deepEqual(rows, [{ name: 'Base US Karting', timing_provider: 'apex', timing_external_id: '670' }, { name: 'Inwall Kart', timing_provider: 'apex', timing_external_id: '254' }, { name: 'Karting de Loudun', timing_provider: 'apex', timing_external_id: '307' }, { name: 'OnlyKart', timing_provider: 'apex', timing_external_id: '25' }]);
 });
 
 test('un circuit ne peut pas avoir un fournisseur sans identifiant, ni deux circuits le même centre', async () => {
