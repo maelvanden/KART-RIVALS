@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import { type AvatarConfig, visorColors } from './config';
+import { type AvatarConfig, type KartSlot, visorColors } from './config';
 import { decalTexture, hoodScoop, isKartNose, nassauPanel, noseHalf, noseShell, noseTexture, onNose, onPanel, projectUV } from './kart-bodywork';
 
 /**
@@ -469,8 +469,16 @@ function kart(cfg: AvatarConfig) {
   const frame = finish ?? trim;
   const floor = finish ?? dark;
 
+  // Chaque partie est étiquetée avec les catégories de l'atelier qu'elle montre (voir `buildPart`).
+  let tagged = 0;
+  const tag = (...slots: KartPiece[]) => {
+    for (; tagged < g.children.length; tagged++) g.children[tagged].userData.slots = slots;
+  };
+
   // --- Plancher.
   g.add(rbox(1.75, 0.1, 3.7, 0.04, floor, 0, 0.3, 0.0));
+
+  tag('chassis', 'neon');
 
   // --- Bloc avant : spoiler de compétition, ou pare-chocs d'origine à trois prises d'air ; lame noire et feux.
   const shape = isKartNose(cfg.nose) ? cfg.nose : null;
@@ -513,6 +521,7 @@ function kart(cfg: AvatarConfig) {
     g.add(rbox(1.78, 0.05, 0.66, 0.02, dark, 0, 0.22, 2.06));
     for (const x of [-0.7, -0.28, 0.28, 0.7]) g.add(box(0.1, 0.025, 0.02, glowMat(lamp, cfg.lights === 'origin' ? 1.6 : 2.2), x, 0.225, 2.395));
   }
+  tag('nose', 'color', 'lights');
   // Optiques : sur le pare-chocs d'origine, ou fixées au spoiler (un kart de course n'en a que si on en ajoute).
   if (cfg.lights !== 'origin') {
     for (const s of [-1, 1]) {
@@ -527,6 +536,7 @@ function kart(cfg: AvatarConfig) {
       g.add(ball(0.085, glowMat(lamp, 2), x, 0.93, 2.24, 1, 1, 0.45));
     }
   }
+  tag('lights');
   // Néons : barres sous le plancher et halo au sol.
   if (cfg.neon !== 'none') {
     const color = { cyan: '#22E6FF', pink: '#FF3DAE', volt: '#DEFF00', violet: '#9B4DFF' }[cfg.neon];
@@ -540,6 +550,8 @@ function kart(cfg: AvatarConfig) {
       g.add(halo);
     }
   }
+
+  tag('neon');
 
   // --- Capot en T : col étroit qui part du pare-chocs, tableau de bord large et plat devant le volant.
   const s2 = new THREE.Shape();
@@ -607,9 +619,12 @@ function kart(cfg: AvatarConfig) {
     g.add(plate);
     for (const s of [-1, 1]) g.add(rod(v(s * 0.2, 0.34, 1.75), v(s * 0.2, 0.92, 1.5), 0.035, steel));
   }
+  tag('nose', 'color', 'decal');
   // Dessous du capot (sombre) : soutient le col et le tableau de bord.
   if (!shape) g.add(rbox(0.38, 0.42, 1.0, 0.1, dark, 0, 0.55, 1.35));
   g.add(rbox(1.0, 0.5, 0.45, 0.12, dark, 0, 0.7, 0.55));
+
+  tag();
 
   // --- Suspension avant : ressorts épais de part et d'autre du col + arceaux de couleur.
   // Avec un spoiler de compétition : ni ressorts ni arceaux, seulement les biellettes de direction.
@@ -620,6 +635,8 @@ function kart(cfg: AvatarConfig) {
     g.add(tubeAlong([v(s * 0.74, 0.72, 2.1), v(s * 0.8, 0.98, 1.82), v(s * 0.82, 1.06, 1.45), v(s * 0.8, 0.9, 1.05), v(s * 0.78, 0.7, 0.9)], 0.055, frame));
     g.add(rod(v(s * 0.3, 0.42, 1.45), v(s * 1.0, 0.58, 1.45), 0.05, steel)); // bras
   }
+
+  tag('chassis');
 
   // --- Pontons latéraux : flanc plat, liseré, ouïe avant.
   // Décoration des pontons : flanc extérieur puis dessus, déroulés sur une même texture.
@@ -642,6 +659,8 @@ function kart(cfg: AvatarConfig) {
     g.add(rbox(0.34, 0.18, 0.04, 0.04, dark, s * 1.05, 0.6, 0.84));
   }
 
+  tag('color', 'decal');
+
   // --- Baquet noir : assise, dossier haut avec appui-tête, ailes latérales, surpiqûres.
   g.add(rbox(0.86, 0.16, 0.8, 0.07, leather, 0, 0.52, -0.42));
   const back = new THREE.Group();
@@ -657,6 +676,8 @@ function kart(cfg: AvatarConfig) {
     g.add(wing);
   }
 
+  tag('seat');
+
   // --- Arceau : U inversé aux coins arrondis derrière le baquet, deux jambes de force vers l'arrière.
   const cage = new THREE.CurvePath<THREE.Vector3>();
   const zc = -1.15;
@@ -667,6 +688,8 @@ function kart(cfg: AvatarConfig) {
   cage.add(new THREE.LineCurve3(v(0.62, 1.68, zc - 0.05), v(0.62, 0.4, zc)));
   g.add(new THREE.Mesh(new THREE.TubeGeometry(cage, 120, 0.075, 12), frame));
   for (const s of [-1, 1]) g.add(rod(v(s * 0.62, 1.55, zc - 0.05), v(s * 0.55, 0.5, -1.95), 0.05, frame));
+
+  tag('chassis');
 
   // --- Arrière : moteur (côté droit), filtre à air, amortisseurs verticaux, échappement, pare-chocs.
   g.add(rbox(0.55, 0.45, 0.6, 0.06, metal('#4A505B', 0.45), 0.5, 0.62, -1.6));
@@ -679,8 +702,10 @@ function kart(cfg: AvatarConfig) {
     g.add(sh);
   }
   g.add(exhaust(cfg.exhaust, steel));
+  tag();
   g.add(rbox(2.1, 0.14, 0.14, 0.06, floor, 0, 0.42, -2.12));
   for (const s of [-1, 1]) g.add(rbox(0.12, 0.12, 0.3, 0.05, floor, s * 0.8, 0.42, -1.95));
+  tag('chassis');
   if (cfg.spoiler !== 'none') g.add(spoiler(cfg.spoiler, body, trim, dark));
   g.add(box(0.9, 0.05, 0.03, glowMat('#FF2A3D', 1.8), 0, 0.5, -2.2));
 
@@ -713,6 +738,33 @@ function kartWithDriver(cfg: AvatarConfig) {
   r.root.position.set(0, -0.8, -0.66);
   r.root.scale.set(0.97, 0.88, 0.88); // un peu plus large d'épaules
   g.add(r.root);
+  return g;
+}
+
+export type KartPiece = 'color' | KartSlot;
+
+/** Une pièce seule, centrée et à la taille de la vitrine, pour la présenter après un achat. */
+export function buildPart(cfg: AvatarConfig, piece: KartPiece) {
+  const part = new THREE.Group();
+  if (piece === 'rims' || piece === 'tires') {
+    const w = wheel(0.66, 0.86, cfg);
+    w.rotation.y = -0.6; // la jante de face plutôt que la bande de roulement
+    part.add(w);
+  } else if (piece === 'exhaust') {
+    part.add(exhaust(cfg.exhaust, metal('#C9CEDA', 0.18)));
+  } else if (piece === 'spoiler' && cfg.spoiler !== 'none') {
+    const gloss = (color: string) => paint(color, { clearcoat: 1, roughness: 0.22 });
+    part.add(spoiler(cfg.spoiler, gloss(cfg.kartBody), gloss(cfg.kartAccent), paint('#121419', { roughness: 0.42 })));
+  } else {
+    part.add(...kart(cfg).children.filter((c) => (c.userData.slots as KartPiece[] | undefined)?.includes(piece)));
+  }
+  const bounds = new THREE.Box3().setFromObject(part);
+  const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+  const scale = 2.9 / sphere.radius;
+  part.scale.setScalar(scale);
+  part.position.copy(sphere.center).multiplyScalar(-scale).y += 0.85; // le point que vise la caméra
+  const g = new THREE.Group();
+  g.add(part);
   return g;
 }
 

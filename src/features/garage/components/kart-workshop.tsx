@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Icon, icons, type IconName } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { KartViewer } from '@/features/avatar/components/kart-viewer';
-import { defaultAvatar } from '@/features/avatar/config';
+import { defaultAvatar, type AvatarConfig } from '@/features/avatar/config';
+import type { KartPiece } from '@/features/avatar/pilot-3d';
 import { useChooseKartItem, useKartWardrobe, useMyPoints, useSetKartNumber } from '@/features/garage/api';
 import { PointsChip } from '@/features/garage/components/points-chip';
-import { PurchaseCelebration } from '@/features/garage/components/purchase-celebration';
+import { PurchasePopup } from '@/features/garage/components/purchase-popup';
 import { gearErrorMessage } from '@/features/garage/errors';
 import { kartChoices, kartConfig, ownsKartItem, type KartTab } from '@/features/garage/kart-config';
 import { useDriverLook } from '@/features/garage/use-driver-look';
@@ -47,8 +48,7 @@ export function KartWorkshop() {
   const [tab, setTab] = useState<KartTab>('color');
   const [picks, setPicks] = useState<Partial<Record<KartTab, string>>>({});
   const [draft, setDraft] = useState<number | null>(null);
-  const [purchase, setPurchase] = useState<{ count: number; name: string | null }>({ count: 0, name: null });
-  const endCelebration = useCallback(() => setPurchase((p) => ({ ...p, name: null })), []);
+  const [bought, setBought] = useState<{ piece: KartPiece; label: string; name: string; config: Partial<AvatarConfig> } | null>(null);
 
   const data = wardrobe.data;
   const savedNumber = data?.number ?? defaultAvatar.number;
@@ -95,12 +95,13 @@ export function KartWorkshop() {
 
   const buy = () => {
     const { id, name } = current!;
+    const item = { piece: tab as KartPiece, label: category.label, name, config: kartConfig(data, { ...picks, [tab]: id }, number) };
     choose.mutate(
       { id, slot, price, buy: true },
       {
         onSuccess: () => {
           celebrate();
-          setPurchase((p) => ({ count: p.count + 1, name }));
+          setBought(item);
         },
       },
     );
@@ -114,7 +115,7 @@ export function KartWorkshop() {
   return (
     <SafeAreaView edges={['bottom']} style={styles.screen}>
       <View style={styles.stage}>
-        <KartViewer config={config} height="100%" angle={category.angle} twirl={purchase.count} />
+        <KartViewer config={config} height="100%" angle={category.angle} />
         <View style={styles.points} pointerEvents="none">
           {points.data !== undefined ? <PointsChip points={points.data} /> : null}
         </View>
@@ -138,7 +139,6 @@ export function KartWorkshop() {
             <Arrow side="right" onPress={() => (tab === 'number' ? step(1) : show(index + 1))} />
           </>
         ) : null}
-        {purchase.name ? <PurchaseCelebration key={purchase.count} name={purchase.name} onDone={endCelebration} /> : null}
       </View>
 
       <View style={styles.info}>
@@ -205,6 +205,7 @@ export function KartWorkshop() {
           );
         })}
       </View>
+      {bought ? <PurchasePopup {...bought} onClose={() => setBought(null)} /> : null}
     </SafeAreaView>
   );
 }

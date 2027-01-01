@@ -2,11 +2,12 @@ import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import * as THREE from 'three';
 
 import { type AvatarConfig, defaultAvatar } from '@/features/avatar/config';
-import { buildKart } from '@/features/avatar/pilot-3d';
+import { buildKart, buildPart, type KartPiece } from '@/features/avatar/pilot-3d';
 
-/** Construit le kart 3D d'une livrée. */
-export function makeKart(config: Partial<AvatarConfig>) {
-  return buildKart({ ...defaultAvatar, ...config });
+/** Construit le kart 3D d'une livrée, ou une seule de ses pièces. */
+export function makeKart(config: Partial<AvatarConfig>, piece?: KartPiece) {
+  const full = { ...defaultAvatar, ...config };
+  return piece ? buildPart(full, piece) : buildKart(full);
 }
 
 /** Scène three.js dessinée dans un GLView ; le kart est remplacé quand la livrée change. */
