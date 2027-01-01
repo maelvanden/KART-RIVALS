@@ -26,7 +26,7 @@ export type TimingReviewItem = {
   pilot_sessions: number;
 };
 
-/** File d'attente admin : temps importés à valider (top 5, signalés) ou refusés d'office. */
+/** File d'attente admin : temps importés signalés ou refusés d'office. */
 export function useTimingReviewQueue(enabled: boolean) {
   return useQuery({
     queryKey: ['timing', 'review-queue'],

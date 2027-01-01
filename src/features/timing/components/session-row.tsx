@@ -25,7 +25,7 @@ function reviewLine(s: ImportedSession): { text: string; color: string } | null 
       text:
         s.review_reason === 'reported'
           ? 'En cours de vérification : des pilotes ont signalé ce temps. Il est retiré du classement le temps de l’examen.'
-          : 'En attente de validation : ce temps entrerait dans le top 5 du circuit, l’équipe le vérifie avant de l’afficher.',
+          : 'En attente de validation par l’équipe.',
       color: colors.orange,
     };
   }

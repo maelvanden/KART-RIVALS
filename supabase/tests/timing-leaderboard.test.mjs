@@ -52,13 +52,19 @@ test('hors du top 5 et plausible : le temps est accepté et entre au classement'
   assert.equal(rows.find((r) => r.pilot_id === pilot).lap_ms, 50000);
 });
 
-test('un temps qui entrerait dans le top 5 attend la validation d’un admin et n’est pas au classement', async () => {
+test('un temps qui prend la tête compte tout de suite : records, Time Attack et progression', async () => {
   const { track } = await trackWithRecords();
   const pilot = await t.pilot('tl_top');
   const c = await link(pilot, track);
-  await importRows(c.id, [row('top', '2026-10-01', 43500)]);
-  assert.deepEqual(await byKey(pilot), { top: 'pending:top_rank' });
-  assert.ok(!(await board(track)).some((r) => r.pilot_id === pilot));
+  await importRows(c.id, [row('top', '2026-10-01', 39000)]);
+  assert.deepEqual(await byKey(pilot), { top: 'approved' });
+  assert.equal((await board(track))[0].pilot_id, pilot);
+  const [first] = (await t.db.query('select * from time_attack_leaderboard($1)', [track])).rows;
+  assert.deepEqual([first.pilot_id, first.lap_ms, first.imported], [pilot, 39000, true]);
+  const circuit = (await t.db.query('select * from time_attack_tracks()')).rows.find((x) => x.track_id === track);
+  assert.deepEqual([Number(circuit.pilots), circuit.best_lap_ms], [7, 39000]);
+  const mine = (await t.db.query('select lap_ms, source from my_lap_progress()')).rows;
+  assert.deepEqual(mine, [{ lap_ms: 39000, source: 'timing_import' }]);
 });
 
 test('un temps plus de 10 % plus rapide que le record connu est refusé d’office', async () => {
@@ -68,16 +74,16 @@ test('un temps plus de 10 % plus rapide que le record connu est refusé d’offi
   await importRows(c.id, [row('fake', '2026-10-01', 20000), row('limit', '2026-10-02', 36000), row('ok', '2026-10-03', 36100)]);
   const s = await byKey(pilot);
   assert.equal(s.fake, 'rejected:implausible');
-  assert.equal(s.limit, 'pending:top_rank', 'pile à 90 % du record : accepté au contrôle de plausibilité, puis relu (top 5)');
-  assert.ok(!(await board(track)).some((r) => r.pilot_id === pilot));
+  assert.equal(s.limit, 'approved', 'pile à 90 % du record : accepté');
+  assert.equal((await board(track)).find((r) => r.pilot_id === pilot).lap_ms, 36000);
 });
 
-test('sur un circuit sans autre pilote, rien n’est jugeable : tout attend la validation', async () => {
+test('sur un circuit sans autre pilote, le temps compte tout de suite', async () => {
   const track = await t.track();
   const pilot = await t.pilot('tl_alone');
   const c = await link(pilot, track);
   await importRows(c.id, [row('first', '2026-10-01', 45000)]);
-  assert.deepEqual(await byKey(pilot), { first: 'pending:top_rank' });
+  assert.deepEqual(await byKey(pilot), { first: 'approved' });
 });
 
 test('un temps déjà saisi par ticket n’est jamais compté deux fois', async () => {
@@ -106,39 +112,18 @@ test('relancer l’import garde la décision ; si le temps change, il est recont
   await importRows(c.id, [row('x', '2026-10-01', 43500)]);
   assert.deepEqual(await byKey(pilot), { x: 'approved' }, 'la décision de l’admin tient');
   await importRows(c.id, [row('x', '2026-10-01', 41500)]);
-  assert.deepEqual(await byKey(pilot), { x: 'pending:top_rank' }, 'temps modifié : nouveau contrôle');
+  assert.deepEqual(await byKey(pilot), { x: 'approved' }, 'temps modifié : nouveau contrôle');
 });
 
-test('admin : accepter un temps l’ajoute au classement et accepte les plus lents du même circuit en attente', async () => {
-  const { track } = await trackWithRecords();
-  const pilot = await t.pilot('tl_approve');
-  const c = await link(pilot, track);
-  await importRows(c.id, [row('fast', '2026-10-02', 43500), row('slow', '2026-10-01', 43800)]);
-  await t.as(admin);
-  const queue = (await t.db.query('select * from admin_timing_review_queue()')).rows.filter((q) => q.pilot_id === pilot);
-  assert.equal(queue.length, 1, 'un seul temps par pilote et circuit : le plus rapide');
-  assert.equal(queue[0].best_lap_ms, 43500);
-  assert.equal(queue[0].track_record_ms, 40000);
-  assert.equal(Number(queue[0].pilot_sessions), 2);
-  await t.db.query('select admin_review_timing_session($1, true, $2)', [queue[0].session_id, 'vérifié']);
-  assert.deepEqual(await byKey(pilot), { fast: 'approved', slow: 'approved' });
-  assert.equal((await board(track)).find((r) => r.pilot_id === pilot).lap_ms, 43500);
-  const log = (await t.db.query("select * from admin_actions where action = 'approve_timing_session' and profile_id = $1", [pilot])).rows;
-  assert.equal(log.length, 1);
-});
-
-test('admin : refuser ne touche que ce temps ; le suivant se présente alors', async () => {
+test('admin : refuser un temps importé le retire du classement', async () => {
   const { track } = await trackWithRecords();
   const pilot = await t.pilot('tl_reject');
   const c = await link(pilot, track);
-  await importRows(c.id, [row('fast', '2026-10-02', 43500), row('slow', '2026-10-01', 43800)]);
+  await importRows(c.id, [row('fast', '2026-10-02', 43500)]);
+  const [{ id }] = (await t.db.query('select id from timing_sessions where pilot_id = $1', [pilot])).rows;
   await t.as(admin);
-  let queue = (await t.db.query('select * from admin_timing_review_queue()')).rows.filter((q) => q.pilot_id === pilot);
-  await t.db.query('select admin_review_timing_session($1, false)', [queue[0].session_id]);
-  assert.deepEqual(await byKey(pilot), { fast: 'rejected:admin', slow: 'pending:top_rank' });
-  queue = (await t.db.query('select * from admin_timing_review_queue()')).rows.filter((q) => q.pilot_id === pilot);
-  assert.equal(queue.length, 1);
-  assert.equal(queue[0].best_lap_ms, 43800);
+  await t.db.query('select admin_review_timing_session($1, false)', [id]);
+  assert.deepEqual(await byKey(pilot), { fast: 'rejected:admin' });
   assert.ok(!(await board(track)).some((r) => r.pilot_id === pilot));
 });
 

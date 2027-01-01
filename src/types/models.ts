@@ -212,6 +212,8 @@ export type TimeAttackLeaderboardEntry = Pick<Profile, 'username' | 'avatar_url'
   lap_ms: number;
   set_at: string;
   sessions: number;
+  /** Meilleur tour importé du circuit (non certifié par ticket). */
+  imported?: boolean;
 };
 
 export type TrackRecord = { track_id: string; lap_ms: number; username: string };
