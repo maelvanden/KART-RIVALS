@@ -188,9 +188,12 @@ test('une erreur de synchronisation est visible sur la liaison puis disparaît �
   assert.ok(conn.last_synced_at);
 });
 
-test('Base US (670), Indre (501), Inwall Kart (254), Loudun (307) OnlyKart (25) et Sologne (34) sont reliés à Apex ; les autres circuits restent incompatibles', async () => {
-  const { rows } = await t.db.query(`select name, timing_provider, timing_external_id from tracks where timing_provider is not null and name not like 'Circuit test%' order by name`);
-  assert.deepEqual(rows, [{ name: 'Base US Karting', timing_provider: 'apex', timing_external_id: '670' }, { name: 'Circuit de l’Indre', timing_provider: 'apex', timing_external_id: '501' }, { name: 'Inwall Kart', timing_provider: 'apex', timing_external_id: '254' }, { name: 'Karting de Loudun', timing_provider: 'apex', timing_external_id: '307' }, { name: 'OnlyKart', timing_provider: 'apex', timing_external_id: '25' }, { name: 'Sologne Karting – Circuit de Salbris', timing_provider: 'apex', timing_external_id: '34' }]);
+test('les 117 circuits relevés sont reliés à leur centre Apex ; les autres restent incompatibles', async () => {
+  const { rows } = await t.db.query(`select name, timing_external_id as c from tracks where timing_provider = 'apex' and name not like 'Circuit test%'`);
+  assert.equal(rows.length, 117);
+  const center = Object.fromEntries(rows.map((r) => [r.name, r.c]));
+  for (const [name, c] of Object.entries({ 'Inwall Kart': '254', OnlyKart: '25', 'Karting de Loudun': '307', 'Base US Karting': '670',
+    'Circuit de l’Indre': '501', 'Sologne Karting – Circuit de Salbris': '34', 'Games Factory Reims': '843' })) assert.equal(center[name], c, name);
 });
 
 test('un circuit ne peut pas avoir un fournisseur sans identifiant, ni deux circuits le même centre', async () => {
