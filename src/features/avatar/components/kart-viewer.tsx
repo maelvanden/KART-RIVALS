@@ -32,6 +32,8 @@ type Props = {
   height?: DimensionValue;
   /** Angle vers lequel le kart se tourne pour montrer une pièce ; sans lui, il tourne en continu. */
   angle?: number;
+  /** Chaque nouvelle valeur (> 0) fait faire un tour complet au kart, pour fêter un achat. */
+  twirl?: number;
 };
 
 /** Angle du kart : tourne seul, sauf quand le doigt le fait tourner. */
@@ -41,6 +43,10 @@ export class Spin {
   private last = 0;
   private target: number | null = null;
   private time = 0;
+  private turn = 0; // ce qu'il reste à parcourir du tour de fête
+  twirl() {
+    this.turn = Math.PI * 2;
+  }
   /** Tourne en douceur vers cet angle, puis se balance légèrement autour. */
   aim(angle: number) {
     this.target = angle;
@@ -65,12 +71,13 @@ export class Spin {
       const gap = Math.atan2(Math.sin(goal - this.angle), Math.cos(goal - this.angle));
       this.angle += gap * Math.min(1, dt * 5);
     } else if (!this.dragging) this.angle += dt * 0.35;
-    return this.angle;
+    this.turn *= Math.max(0, 1 - dt * 3);
+    return this.angle - this.turn;
   }
 }
 
 /** Kart 3D en rotation lente ; glisser le doigt le fait tourner. */
-export function KartViewer({ config, height = 280, angle }: Props) {
+export function KartViewer({ config, height = 280, angle, twirl }: Props) {
   const [spin] = useState(() => new Spin());
   const [scene] = useState(() => (Scene ? new Scene.KartScene(spin) : null));
   const [error, setError] = useState<string | null>(loadError);
@@ -100,6 +107,9 @@ export function KartViewer({ config, height = 280, angle }: Props) {
   useEffect(() => {
     if (angle !== undefined) spin.aim(angle);
   }, [spin, angle]);
+  useEffect(() => {
+    if (twirl) spin.twirl();
+  }, [spin, twirl]);
 
   const shownError = error ?? built.error;
   if (!GLView || !scene || shownError) {
