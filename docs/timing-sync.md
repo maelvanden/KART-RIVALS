@@ -1,7 +1,7 @@
 # Synchronisation des chronos du circuit
 
 Un pilote relie son compte client d'un circuit ; ses sessions sont importées dans Kart Rivals sans saisie. Premier
-fournisseur : **Apex Timing** (circuits reliés : Inwall Kart, centre 254, OnlyKart, centre 25, Karting de Loudun, centre 307, et Base US Karting, centre 670). Écrans : *Modifier ma licence → Synchronisation
+fournisseur : **Apex Timing** (circuits reliés : Inwall Kart, centre 254, OnlyKart, centre 25, Karting de Loudun, centre 307, Base US Karting, centre 670, et Circuit de l’Indre, centre 501). Écrans : *Modifier ma licence → Synchronisation
 des chronos* (`src/app/timing/`).
 
 ## Comment ça marche
