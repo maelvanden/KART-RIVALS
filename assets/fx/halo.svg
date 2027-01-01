@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 200 200">
+<defs>
+<radialGradient id="ray" cx="100" cy="100" r="100" gradientUnits="userSpaceOnUse"><stop offset="0.2" stop-color="#DEFF00" stop-opacity="0.5"/><stop offset="1" stop-color="#DEFF00" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow" cx="100" cy="100" r="75" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#DEFF00" stop-opacity="0.45"/><stop offset="0.6" stop-color="#DEFF00" stop-opacity="0.16"/><stop offset="1" stop-color="#DEFF00" stop-opacity="0"/></radialGradient>
+</defs>
+<circle cx="100" cy="100" r="75" fill="url(#glow)"/>
+<path d="M100 100 L199.72 92.51 L199.72 107.49 Z M100 100 L193.09 136.52 L186.59 150.02 Z M100 100 L168.03 173.29 L156.32 182.64 Z M100 100 L129.49 195.55 L114.88 198.89 Z M100 100 L85.12 198.89 L70.51 195.55 Z M100 100 L43.68 182.64 L31.97 173.29 Z M100 100 L13.41 150.02 L6.91 136.52 Z M100 100 L0.28 107.49 L0.28 92.51 Z M100 100 L6.91 63.48 L13.41 49.98 Z M100 100 L31.97 26.71 L43.68 17.36 Z M100 100 L70.51 4.45 L85.12 1.11 Z M100 100 L114.88 1.11 L129.49 4.45 Z M100 100 L156.32 17.36 L168.03 26.71 Z M100 100 L186.59 49.98 L193.09 63.48 Z" fill="url(#ray)"/>
+<path d="M100 100 L197.96 120.10 L196.98 124.39 Z M100 100 L179.54 160.61 L176.79 164.05 Z M100 100 L145.36 189.12 L141.40 191.03 Z M100 100 L102.20 199.98 L97.80 199.98 Z M100 100 L58.60 191.03 L54.64 189.12 Z M100 100 L23.21 164.05 L20.46 160.61 Z M100 100 L3.02 124.39 L2.04 120.10 Z M100 100 L2.04 79.90 L3.02 75.61 Z M100 100 L20.46 39.39 L23.21 35.95 Z M100 100 L54.64 10.88 L58.60 8.97 Z M100 100 L97.80 0.02 L102.20 0.02 Z M100 100 L141.40 8.97 L145.36 10.88 Z M100 100 L176.79 35.95 L179.54 39.39 Z M100 100 L196.98 75.61 L197.96 79.90 Z" fill="url(#ray)"/>
+</svg>
