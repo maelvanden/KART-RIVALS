@@ -51,6 +51,18 @@ Ajouter un fournisseur : un module dans `src/features/timing/providers/` qui pro
 - **Rien des autres pilotes** : le classement d'une session (noms, temps) n'est jamais importé.
 - **Pas de session conservée** : la WebView est en mode privé ; « Actualiser » demande donc de se reconnecter.
 
+## Import depuis le mail de résultats
+
+Pour les circuits qui envoient les chronos par e-mail (écran **Mes chronos par mail**, `src/app/chronos/`). Le pilote
+choisit une capture (lue par l'Edge Function `timing-email-ocr`, OCR.space, 10 lectures par jour) ou colle le texte,
+vérifie les tours, puis enregistre. `features/chronos/parse.ts` ne retient une ligne que si S1 + S2 + S3 = temps du tour
+(sinon elle est signalée pour correction). Carnet **personnel** (table `chrono_sessions`) : hors classements, records et
+ELO. Des autres pilotes, seuls les meilleurs secteurs de la séance sont gardés, sans nom.
+
+À ajouter à la politique de confidentialité avant la mise en production : la capture est transmise à OCR.space pour
+lecture (elle peut contenir les noms d'autres pilotes et l'adresse e-mail du destinataire) et n'est pas conservée par
+Kart Rivals.
+
 ## Données importées
 
 Par session : date, intitulé, catégorie de kart, position, meilleur tour, et, quand le fournisseur les donne, nombre et

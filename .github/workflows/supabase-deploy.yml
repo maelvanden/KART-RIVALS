@@ -120,6 +120,7 @@ jobs:
         if: steps.ready.outputs.ok == 'true'
         run: |
           npx supabase functions deploy time-attack-ticket --project-ref "$PROJECT_REF" --use-api
+          npx supabase functions deploy timing-email-ocr --project-ref "$PROJECT_REF" --use-api
           npx supabase functions deploy delete-account --project-ref "$PROJECT_REF" --use-api
           npx supabase functions deploy admin-reset-profile --project-ref "$PROJECT_REF" --use-api
           npx supabase functions deploy discord-data --project-ref "$PROJECT_REF" --use-api

@@ -219,6 +219,9 @@ function RootNavigator() {
         <Stack.Screen name="timing/index" options={{ ...detailHeader, title: 'Synchronisation des chronos' }} />
         <Stack.Screen name="timing/sessions" options={{ ...detailHeader, title: 'Mes sessions importées' }} />
         <Stack.Screen name="timing/connect" options={{ ...detailHeader, presentation: 'modal', title: 'Relier un circuit' }} />
+        <Stack.Screen name="chronos/index" options={{ ...detailHeader, title: 'Mes chronos par mail' }} />
+        <Stack.Screen name="chronos/new" options={{ ...detailHeader, title: 'Importer un mail' }} />
+        <Stack.Screen name="chronos/[id]" options={{ ...detailHeader, title: 'Analyse' }} />
         <Stack.Screen
           name="edit-profile"
           options={{ ...detailHeader, presentation: 'modal', title: 'Modifier ma licence' }}

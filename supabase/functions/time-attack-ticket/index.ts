@@ -16,7 +16,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 
 import { checkTicketText, compact } from '../_shared/ticket-ocr.ts';
 import { MAX_TICKET_ATTEMPTS, checkTicketTiming, wallClockToUtc, type TicketErrorCode } from '../_shared/time-attack-rules.ts';
-import { readTicketText } from './ocr-space.ts';
+import { readTicketText } from '../_shared/ocr-space.ts';
 
 const BUCKET = 'time-attack-tickets';
 // Heure imprimée sur les tickets : heure locale des circuits.

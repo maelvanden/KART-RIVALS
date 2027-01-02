@@ -68,6 +68,12 @@ export default function TimingSyncScreen() {
         </Text>
       </Card>
 
+      <Card style={styles.intro}>
+        <Text variant="heading">Tu reçois tes chronos par mail ?</Text>
+        <Text variant="caption">Importe la capture : chaque tour avec ses secteurs, et l’analyse de ta séance.</Text>
+        <Button title="Mes chronos par mail" variant="secondary" onPress={() => router.push('/chronos')} />
+      </Card>
+
       {(connections.data ?? []).length > 0 ? (
         <View style={styles.section}>
           <Text variant="label">Tes circuits reliés</Text>

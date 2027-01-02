@@ -149,6 +149,12 @@ function EditProfileForm({ profile }: { profile: Profile }) {
         onPress={() => router.push('/timing')}
       />
 
+      <Button
+        title="Mes chronos par mail"
+        variant="secondary"
+        onPress={() => router.push('/chronos')}
+      />
+
       {errorText ? <Text style={styles.error}>{errorText}</Text> : null}
       <Button title="Enregistrer" onPress={save} loading={update.isPending} disabled={!usernameValid || !numberValid} />
 
