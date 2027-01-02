@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon, icons } from '@/components/ui/icon';
+import { Input } from '@/components/ui/input';
 import { Screen } from '@/components/ui/screen';
 import { ErrorState, Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
+import { useMyProfile } from '@/features/profile/api';
 import {
   PROVIDER_LABELS,
   summarize,
@@ -17,6 +20,7 @@ import {
   type TimingConnection,
 } from '@/features/timing/api';
 import { ConnectionCard } from '@/features/timing/components/connection-card';
+import { searchTimingTracks } from '@/features/timing/search';
 import { colors, spacing } from '@/theme';
 
 export default function TimingSyncScreen() {
@@ -24,6 +28,8 @@ export default function TimingSyncScreen() {
   const connections = useTimingConnections();
   const sessions = useImportedSessions();
   const disconnect = useDisconnectTiming();
+  const homeTrackId = useMyProfile().data?.home_track_id ?? null;
+  const [query, setQuery] = useState('');
 
   if (tracks.isLoading || connections.isLoading || sessions.isLoading) return <Screen safeTop={false}><Loading /></Screen>;
   const error = tracks.error ?? connections.error ?? sessions.error;
@@ -31,6 +37,7 @@ export default function TimingSyncScreen() {
 
   const linkedTrackIds = new Set((connections.data ?? []).map((c) => c.track_id));
   const available = (tracks.data ?? []).filter((t) => !linkedTrackIds.has(t.id));
+  const shown = searchTimingTracks(available, query, homeTrackId);
 
   const openConnect = (trackId: string) => router.push({ pathname: '/timing/connect', params: { trackId } });
 
@@ -80,6 +87,16 @@ export default function TimingSyncScreen() {
 
       <View style={styles.section}>
         <Text variant="label">Circuits compatibles</Text>
+        {available.length > 0 ? (
+          <Input
+            label="Chercher un circuit"
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Nom, ville ou code postal"
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+        ) : null}
         {available.length === 0 ? (
           <Card>
             <Text variant="caption">
@@ -88,14 +105,19 @@ export default function TimingSyncScreen() {
                 : 'Tous les circuits compatibles sont déjà reliés.'}
             </Text>
           </Card>
+        ) : shown.length === 0 ? (
+          <Card>
+            <Text variant="caption">Aucun circuit compatible ne correspond à ta recherche.</Text>
+          </Card>
         ) : (
-          available.map((t) => (
+          shown.map((t) => (
             <Card key={t.id} style={styles.trackRow}>
               <View style={styles.trackText}>
                 <Text variant="heading" numberOfLines={1}>{t.name}</Text>
                 <Text variant="caption">
                   {PROVIDER_LABELS[t.timing_provider]}
                   {t.city ? ` · ${t.city}` : ''}
+                  {t.id === homeTrackId ? ' · Favori' : ''}
                 </Text>
               </View>
               <Button title="Relier" size="md" onPress={() => openConnect(t.id)} />

@@ -11,6 +11,7 @@ export type TimingTrack = {
   id: string;
   name: string;
   city: string | null;
+  postal_code: string | null;
   timing_provider: TimingProviderId;
   timing_external_id: string;
 };
@@ -63,7 +64,7 @@ export function useTimingTracks() {
       if (enabled.length === 0) return [];
       const { data, error } = await supabase
         .from('tracks')
-        .select('id, name, city, timing_provider, timing_external_id')
+        .select('id, name, city, postal_code, timing_provider, timing_external_id')
         .in('timing_provider', enabled)
         .eq('timing_sync_enabled', true)
         .order('name');

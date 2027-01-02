@@ -22,6 +22,8 @@ export function Screen({ title, subtitle, right, refreshing = false, onRefresh, 
     <SafeAreaView edges={safeTop ? ['top'] : []} style={styles.safe}>
       <CarbonBackdrop />
       <ScrollView
+        // Clavier ouvert (recherche), un appui sur un bouton agit tout de suite au lieu de seulement le fermer.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         refreshControl={
           onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.neon} /> : undefined
