@@ -1,9 +1,13 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Icon, icons } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { LapAnalysisCard } from '@/features/timing/components/lap-analysis';
+import { shareLapHref } from '@/features/timing/share';
 import { formatLapTime } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 
@@ -42,10 +46,12 @@ type Props = {
   session: ImportedSession;
   /** Meilleur tour de tous les chronos affichés : repéré d'un badge « Record ». */
   isPersonalBest: boolean;
+  /** Circuit de la session : permet de partager le record. */
+  track?: { id: string; name: string };
 };
 
 /** Une session importée : jour, meilleur tour, position. Touche pour voir les tours quand le circuit les a donnés. */
-export function SessionRow({ session, isPersonalBest }: Props) {
+export function SessionRow({ session, isPersonalBest, track }: Props) {
   const [open, setOpen] = useState(false);
   const laps = session.laps_ms ?? [];
   const hasLaps = laps.length > 0;
@@ -80,6 +86,13 @@ export function SessionRow({ session, isPersonalBest }: Props) {
 
       {session.duplicate_of_time_attack_id ? (
         <Text variant="caption">Déjà saisi avec un ticket Time Attack : compté une seule fois dans tes stats.</Text>
+      ) : null}
+
+      {hasLaps && !open ? <Text variant="caption">Touche pour voir tes tours et leur analyse.</Text> : null}
+      {open && hasLaps ? <LapAnalysisCard laps={laps} /> : null}
+
+      {isPersonalBest && track && session.review_status !== 'rejected' ? (
+        <Button title="Partager mon record" variant="ghost" onPress={() => router.push(shareLapHref(track.id, track.name, session.best_lap_ms))} />
       ) : null}
 
       {open && hasLaps ? (

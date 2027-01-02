@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Icon, icons } from '@/components/ui/icon';
 import { Loading } from '@/components/ui/state-views';
 import { Text } from '@/components/ui/text';
-import { PROVIDER_LABELS, timingErrorMessage, useImportTiming, useTimingTracks, type ImportResult } from '@/features/timing/api';
+import { PROVIDER_LABELS, timingErrorMessage, useImportedSessions, useImportTiming, useTimingTracks, type ImportResult } from '@/features/timing/api';
+import { recordAfterImport, type ImportRecord } from '@/features/timing/insights';
 import { buildApexScan, type ApexScan } from '@/features/timing/providers/apex';
 import {
   APEX_OPEN_STATS_SCRIPT,
@@ -20,6 +21,8 @@ import {
   isAllowedApexUrl,
   parseApexMessage,
 } from '@/features/timing/providers/apex-webview';
+import { shareLapHref } from '@/features/timing/share';
+import { formatLapTime } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 
 /** Les deux méthodes de la WebView utilisées ici. */
@@ -29,7 +32,7 @@ type Phase =
   | { name: 'login' }
   | { name: 'scanning'; pages: number }
   | { name: 'saving' }
-  | { name: 'done'; result: ImportResult; scan: ApexScan }
+  | { name: 'done'; result: ImportResult; scan: ApexScan; connectionId: string; record: ImportRecord | null }
   | { name: 'error'; message: string };
 
 const SCAN_ERRORS = {
@@ -48,6 +51,7 @@ export default function TimingConnectScreen() {
   const { trackId } = useLocalSearchParams<{ trackId: string }>();
   const tracks = useTimingTracks();
   const importTiming = useImportTiming();
+  const sessions = useImportedSessions();
   const webRef = useRef<WebViewHandle | null>(null);
   const pagesRef = useRef<string[]>([]);
   const memberRef = useRef('');
@@ -106,6 +110,8 @@ export default function TimingConnectScreen() {
       return;
     }
     setPhase({ name: 'saving' });
+    // Les chronos d'avant l'import, pour savoir si un record vient de tomber.
+    const before = sessions.data;
     try {
       const result = await importTiming.mutateAsync({
         provider: track.timing_provider,
@@ -115,7 +121,10 @@ export default function TimingConnectScreen() {
         sessions: scan.sessions,
       });
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setPhase({ name: 'done', result, scan });
+      // Un échec de relecture ne gâche pas l'import : on n'annonce simplement pas de record.
+      const after = (await sessions.refetch()).data;
+      const record = before && after ? recordAfterImport(before, after, result.connectionId) : null;
+      setPhase({ name: 'done', result, scan, connectionId: result.connectionId, record });
     } catch (e) {
       setPhase({ name: 'error', message: timingErrorMessage(e) });
     }
@@ -187,7 +196,23 @@ export default function TimingConnectScreen() {
                   {phase.scan.total ? ` sur ${phase.scan.total}` : ''}. Relance « Actualiser » pour compléter.
                 </Text>
               ) : null}
-              <Button title="Terminer" onPress={() => router.back()} />
+              {phase.record ? (
+                <>
+                  <Text variant="heading" style={styles.centerText}>
+                    {phase.record.previousMs === null ? 'Ton meilleur temps ici' : 'Nouveau record perso'} : {formatLapTime(phase.record.lapMs)}
+                  </Text>
+                  <Button
+                    title="Partager dans l’Actu"
+                    onPress={() => router.replace(shareLapHref(track.id, track.name, phase.record!.lapMs))}
+                  />
+                </>
+              ) : null}
+              <Button
+                title="Voir mes sessions"
+                variant="secondary"
+                onPress={() => router.replace({ pathname: '/timing/sessions', params: { connectionId: phase.connectionId } })}
+              />
+              <Button title="Terminer" variant={phase.record ? 'quiet' : 'primary'} onPress={() => router.back()} />
             </>
           ) : null}
 

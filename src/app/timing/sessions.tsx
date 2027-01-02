@@ -51,7 +51,9 @@ export default function TimingSessionsScreen() {
             </Card>
           </View>
           {mine.map((s) => (
-            <SessionRow key={s.id} session={s} isPersonalBest={s.best_lap_ms === summary.bestLapMs} />
+            <SessionRow key={s.id} session={s} isPersonalBest={s.best_lap_ms === summary.bestLapMs}
+              track={connection?.track ? { id: connection.track_id, name: connection.track.name } : undefined}
+            />
           ))}
         </>
       )}

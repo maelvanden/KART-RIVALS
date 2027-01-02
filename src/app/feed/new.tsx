@@ -26,18 +26,18 @@ const MAX_VIDEO_SECONDS = 30;
 
 /** Publier : chrono (certifié par un Time Attack ou déclaré), photo ou vidéo, circuit et texte. */
 export default function NewPostScreen() {
-  const params = useLocalSearchParams<{ sessionId?: string }>();
+  const params = useLocalSearchParams<{ sessionId?: string; trackId?: string; lap?: string; caption?: string }>();
   const create = useCreatePost();
   const sessions = useShareableSessions();
   const tracks = useTracksMap();
   const location = useApproxLocation();
   const [sessionId, setSessionId] = useState<string | null>(params.sessionId ?? null);
-  const [caption, setCaption] = useState('');
-  const [lap, setLap] = useState('');
+  const [caption, setCaption] = useState(params.caption ?? '');
+  const [lap, setLap] = useState(params.lap ?? '');
   const [category, setCategory] = useState<string | null>(null);
   const [conditions, setConditions] = useState<Conditions>('none');
   const [weight, setWeight] = useState('');
-  const [trackId, setTrackId] = useState<string | null>(null);
+  const [trackId, setTrackId] = useState<string | null>(params.trackId ?? null);
   const [media, setMedia] = useState<NewPost['media']>(null);
   const [error, setError] = useState<string | null>(null);
 
