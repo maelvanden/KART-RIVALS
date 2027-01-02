@@ -29,6 +29,7 @@ import { PaddockHero } from '@/features/profile/components/paddock-hero';
 import { StatTiles } from '@/features/profile/components/stat-tiles';
 import { useMyRaces } from '@/features/races/api';
 import { raceNeedsMe, raceStep } from '@/features/races/state';
+import { useTimingInvite } from '@/features/timing/components/timing-invite';
 import { usePilotTrophies } from '@/features/tournaments/api';
 import { TrophyCabinet } from '@/features/tournaments/components/trophy-cabinet';
 import { colors, radius, spacing } from '@/theme';
@@ -55,6 +56,8 @@ export default function PaddockScreen() {
       (races.data ?? []).filter((r) => raceNeedsMe(raceStep(r, userId))).length
     : 0;
   const p = profile.data;
+  // Après la demande sur les promos, avant le rappel Discord : une seule fenêtre à la fois.
+  const timingInvite = useTimingInvite(p?.id, p?.home_track_id ?? null, !!p && p.promo_push !== null);
   const winRate = p && p.matches_played > 0 ? Math.round((p.wins / p.matches_played) * 100) : 0;
 
   return (
@@ -149,7 +152,8 @@ export default function PaddockScreen() {
         </>
       ) : null}
       <PromoConsentSheet profile={p} />
-      {p ? <DiscordLinkReminder key={p.id} profileId={p.id} enabled={p.promo_push !== null} /> : null}
+      {timingInvite.sheet}
+      {p ? <DiscordLinkReminder key={p.id} profileId={p.id} enabled={p.promo_push !== null && !timingInvite.busy} /> : null}
     </Screen>
   );
 }

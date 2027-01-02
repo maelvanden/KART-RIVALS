@@ -16,6 +16,7 @@ import { useLogTrackView } from '@/features/admin/track-stats';
 import { TrackReviews } from '@/features/tracks/components/track-reviews';
 import { WeatherCard } from '@/features/tracks/components/weather-card';
 import { TrackSessions } from '@/features/sessions/components/track-sessions';
+import { TrackTimingCard } from '@/features/timing/components/track-timing-card';
 import { TrackTournaments } from '@/features/tournaments/components/track-tournaments';
 import { TrackHero } from '@/features/tracks/components/track-hero';
 import { TrackGallery } from '@/features/tracks/components/track-gallery';
@@ -104,6 +105,7 @@ export default function TrackScreen() {
             />
           </View>
 
+          <TrackTimingCard trackId={t.id} />
           <TrackTournaments trackId={t.id} />
           <TrackSessions trackId={t.id} />
           <TrackEvents trackId={t.id} />
