@@ -188,9 +188,9 @@ test('une erreur de synchronisation est visible sur la liaison puis disparaît �
   assert.ok(conn.last_synced_at);
 });
 
-test('les 117 circuits relevés sont reliés à leur centre Apex ; les autres restent incompatibles', async () => {
+test('les 126 circuits relevés sont reliés à leur centre Apex ; les autres restent incompatibles', async () => {
   const { rows } = await t.db.query(`select name, timing_external_id as c from tracks where timing_provider = 'apex' and name not like 'Circuit test%'`);
-  assert.equal(rows.length, 117);
+  assert.equal(rows.length, 126);
   const center = Object.fromEntries(rows.map((r) => [r.name, r.c]));
   for (const [name, c] of Object.entries({ 'Inwall Kart': '254', OnlyKart: '25', 'Karting de Loudun': '307', 'Base US Karting': '670',
     'Circuit de l’Indre': '501', 'Sologne Karting – Circuit de Salbris': '34', 'Games Factory Reims': '843' })) assert.equal(center[name], c, name);

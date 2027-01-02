@@ -1,7 +1,7 @@
 # Synchronisation des chronos du circuit
 
 Un pilote relie son compte client d'un circuit ; ses sessions sont importées dans Kart Rivals sans saisie. Premier
-fournisseur : **Apex Timing** (117 circuits reliés, liste dans les migrations
+fournisseur : **Apex Timing** (126 circuits reliés, liste dans les migrations
 `*_timing_*.sql` ; connexion non testée circuit par circuit). Écrans : *Modifier ma licence → Synchronisation
 des chronos* (`src/app/timing/`).
 
